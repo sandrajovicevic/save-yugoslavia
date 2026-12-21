@@ -1,0 +1,40 @@
+"""Step 3: render map sprites. python sprites.py outdir [names...]"""
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from models import *
+OUT=sys.argv[1]; only=sys.argv[2:]
+def turn(f):
+    with at(0,0,0,-45): f()
+def protest(): crowd(26,1.3,.9,4,.6); flag(-.4,-.3,0,1.3,.9,-45); flag(.5,.3,0,1.35,.9,-45); [bar((x,-.7,0),(x,-.7,.85),.015,WOOD) for x in(-.5,.5)]; box(0,-.71,.62,1.05,.02,.28,'#f3efe2')
+def police(): protest(); [person(-1.2+i*.24,-1.25,0,1.05,'#3b5578','#26324a','#26324a') for i in range(9)]
+def army(): tank(-.6,.6); tank(.7,-.5); [person(-1.5+i*.25,-1.1,0,1,'#6a7048','#4d5236','#4d5236') for i in range(5)]
+def stage(): 
+    box(0,.6,0,2.2,.9,.4,DARK); [box(x,.6,.4,.3,.35,.9,'#1c1c20') for x in(-.95,.95)]; [bar((x,1,.4),(x,1,1.9),.03,STEEL) for x in(-1.1,1.1)]; bar((-1.1,1,1.9),(1.1,1,1.9),.03,STEEL)
+    for i in range(5): ball(-.8+i*.4,.95,1.83,.07,mat(['#ff5a3c','#ffd34d','#58b6ff'][i%3],emit=4,noise=0),sub=2)
+    [person(x,.4,.4,1.1,c,arm=1,hair='#2a1c12') for x,c in((-.45,'#f3f1ea'),(0,'#c4231f'),(.45,'#e0a02c'))]; crowd(30,1.4,.6,9,.8,y0=-.65)
+def bank(): 
+    box(0,0,0,1.9,1.5,1.7,'#d8cdb2'); windows(0,0,.25,1.9,1.5,1.3,4,7); box(0,0,1.7,2.0,1.6,.14,'#bfb292'); [cyl(-.75+i*.375,-.9,0,.06,1.0,CREAM) for i in range(5)]; box(0,-.88,1.0,1.8,.3,.12,CREAM); flag(0,0,1.84,1.0,.9,-45)
+def silos(): 
+    [cyl(-.8+i*.42,0,0,.22,1.6,'#dcd6c6') for i in range(5)]; box(.05,0,1.6,2.0,.3,.25,'#c9c2b0'); box(1.25,0,0,.4,.5,2.2,'#d0c9b6')
+    for i in range(6):
+        for j in range(3): cyl(-1+i*.38,-.6-j*.25,0,.015,.25,'#5d7a34',n=5); ball(-1+i*.38,-.62-j*.25,.29,.075,'#e6b422',sub=1)
+def coop(): kiosk()
+S={ # name: (fn, world width, z centre, px)
+'ljubljana':(ljubljana,5,1.2,230),'podgaric':(lambda:turn(podgaric),5,.8,170),'dubrovnik':(dubrovnik,5.2,.4,230),'starimost':(starimost,6,.8,210),'sutjeska':(sutjeska,4.6,1.1,160),
+'avala':(avala,6.4,2.8,190),'genex':(genex,6.6,2.9,210),'svetistefan':(svetistefan,4.6,.1,190),'makedonium':(makedonium,4.8,1.1,190),'miners':(miners,4.6,1.3,170),'petrovaradin':(petrovaradin,5.4,1,220),
+'factory':(factory,4.8,.9,190),'blokovi':(lambda:blokovi(),4.8,1.3,180),'kiosk':(kiosk,3,.6,90),'crane':(crane,5.4,1.6,190),'petrol':(lambda:(petrol(),fica('#d8462c',0,-2.0,-.6),fica('#e9dfc8',0,-3.8,-.6)),7,.4,220),
+'protest':(protest,4.2,.5,160),'police':(police,4.4,.4,170),'army':(army,4.8,.3,180),'stage':(stage,4.4,.6,170),'bank':(bank,4.6,1,170),'silos':(silos,4.4,.8,170),'dam':(dam,5.6,.4,200),'ruin':(ruin,4.4,.2,170),'relay':(relay,2.6,.7,90),
+}
+for i in range(8):
+    a=i*45
+    S[f'fica_{i}']=(lambda a=a,c=['#d8462c','#e9dfc8','#3b7fb5','#d6a02a'][i%4]:fica(c,a),2.2,.4,46)
+for i in range(4): S[f'train_{i}']=(lambda a=i*45:(loco(0,0,a)),8,.4,170)
+S['galeb_0']=(lambda:galeb(-45),6.6,.7,190); S['galeb_1']=(lambda:galeb(135),6.6,.7,190); S['jat']=(lambda:jat(135),4.6,0,120)
+S['train_4']=(lambda:loco(0,0,180),8,.4,170); S['train_5']=(lambda:loco(0,0,225),8,.4,170); S['train_6']=(lambda:loco(0,0,270),8,.4,170); S['train_7']=(lambda:loco(0,0,315),8,.4,170)
+for k,(f,w,zc,px) in S.items():
+    if only and k.split('_')[0] not in only and k not in only: continue
+    reset(); random.seed(k); f(); s=scene(px*2,px*2,samples=40,sky=(.62,.72,.9),skyp=1.0,sun=6.2,sunrot=(52,0,-150))
+    if k not in('jat',) and not k.startswith('galeb'):
+        p=mesh([(-30,-30,0),(30,-30,0),(30,30,0),(-30,30,0)],[(0,1,2,3)],mat('#777777',noise=0)); p.is_shadow_catcher=True
+    if k.startswith('galeb'):
+        for o in list(bpy.data.objects): pass
+    iso(0,0,zc,w,az=-135,el=35.264); render(f'{OUT}/{k}.png')

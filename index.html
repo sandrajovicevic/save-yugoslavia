@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Save Yugoslavia</title>
+<meta name="claude:search" content="Save Yugoslavia is a historical strategy game in the browser. The player is Tito from 1973 to 1980: writes a constitution, answers dated events, spends influence on an isometric map of eight republics and provinces, then sees modelled outcomes. Early-2000s pre-rendered isometric look, chiptune-style soundtrack, English and Serbo-Croatian. Similar to Suzerain or Tropico.">
+<meta name="theme-color" content="#5a2412">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="at-title">
+<main id="game" aria-label="Save Yugoslavia">
+  <canvas id="map" aria-label="Map"></canvas>
+  <header id="hud"></header>
+  <div id="modes" role="group"></div>
+  <aside id="side"></aside>
+  <footer id="foot"><p id="ticker" aria-live="polite"></p><div class="acts"><button id="fedbtn" class="btn" data-tab="fed"></button><button id="next" class="btn red"></button></div></footer>
+  <div id="tip" hidden></div>
+</main>
+<section id="title"></section>
+<div id="modal" hidden></div>
+<div id="over" hidden></div>
+<div id="gloss" role="dialog" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Save Yugoslavia / Spasi Jugoslaviju
+
+A historical strategy game for the browser. It is 1973, you are Josip Broz Tito, and you are about to write a constitution that must outlive you. Your decisions make the end of Yugoslavia less likely, or bring it closer.
+
+![Title screen](docs/title.jpg)
+
+![The map](docs/map.jpg)
+
+**Status:** first chapter, summer 1973 to May 1980. English and Serbo-Croatian. A run takes roughly 30 to 60 minutes (estimate, not yet measured with players).
+
+## Play locally
+
+There is nothing to install or build. Serve the folder and open http://localhost:8080:
+
+```bash
+python3 -m http.server 8080
+```
+
+To publish it with GitHub Pages, open Settings, Pages, choose "Deploy from a branch", then `main` and `/ (root)`.
+
+## How it works
+
+- Six constitutional questions. The veto rule you write really decides who can block you later.
+- 26 dated historical events and five kinds of crisis that appear only if your own numbers cause them.
+- Between events you spend influence on an isometric map: talk, invest, loosen, tighten, prepare successors.
+- At the end, a model plays the years 1980 to 2000 a thousand times from your final position. It is speculation with visible causes. Avoiding war counts for more than keeping the borders.
+
+Every event is marked as documented, disputed by historians, or created by the game. Sources are in the in-game archive. See [docs/HISTORY.md](docs/HISTORY.md) for the method and its limits, and [docs/DESIGN.md](docs/DESIGN.md) for rules and roadmap.
+
+## Code
+
+| Path | What |
+|---|---|
+| `src/engine.js` | All rules. Pure and seeded, no browser code |
+| `src/content/` | Constitution, events, republics, glossary, sources, endings, in both languages |
+| `src/map.js`, `src/main.js`, `src/audio.js` | Isometric map, interface, sound |
+| `tools/art/` | Blender (bpy) scripts that build the map, sprites and scenes from real elevation data |
+| `tools/music/compose.py` | The soundtrack, synthesised in numpy |
+| `tools/balance.mjs` | Plays many games and prints average outcomes |
+
+Tests need only Node 20 or newer:
+
+```bash
+npm test
+```
+
+Credits and licences of third-party material: [docs/CREDITS.md](docs/CREDITS.md).
