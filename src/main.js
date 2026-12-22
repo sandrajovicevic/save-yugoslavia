@@ -3,6 +3,7 @@ import { ARTICLES } from './content/articles.js'; import { EVENTS, LATER } from 
 import { UNIT, GLOSSARY, SOURCES, BOOKS, ENDINGS, REAL_END, FACTOR } from './content/world.js';
 import { EVENTS2, LATER2, NEWS2 } from './content/events2.js'; import { LEADS, VOICE2, CHAR, ENDING2, REAL_END2 } from './content/world2.js';
 import { EVENTS3, LATER3, NEWS3 } from './content/events3.js'; import { LEADS3, VOICE3, DANGER, ENDING3, REAL_END3 } from './content/world3.js';
+import { animate, moves } from './fx.js';
 import { S } from './strings.js'; import { GameMap } from './map.js'; import * as A from './audio.js';
 
 const ALL = [...ARTICLES, ...EVENTS, ...EVENTS2, ...EVENTS3], BY = Object.fromEntries(ALL.map(e => [e.id, e])), $ = q => document.querySelector(q);
@@ -42,24 +43,28 @@ function hint(o) {
   return (out.length ? `<span class="hints">${out.map(([n, x, g]) => `<i class="${x * g > 0 ? 'up' : 'down'}">${esc(n)} ${x > 0 ? '▲' : '▼'}</i>`).join('')}</span>` : '')
     + (yes.length ? `<span class="sides"><b>${tr('for')}:</b> ${esc(yes.join(', '))}</span>` : '') + (no.length ? `<span class="sides"><b>${tr('against')}:</b> ${esc(no.join(', '))}</span>` : '');
 }
-const scene = n => `<div class="scene" style="background-color:${bg[n]}"><img src="assets/scenes/${n}.webp" alt="" width="960" height="640"></div>`;
+// what you hear at each place; anything not named is a quiet room with a clock
+const PLACE = { sea: ['ship'], train: ['railway'], works: ['works', 'yugo', 'mine', 'oil'], city: ['kiosks', 'shop', 'univ', 'october', 'title'], square: ['square', 'polje', 'concert', 'peace'], hall: ['assembly', 'congress', 'court', 'club', 'ballot', 'summit', 'loans'], field: ['farm', 'olympic', 'logs'], wind: ['fog', 'quake', 'border', 'army', 'prison', 'kosovo', 'convoy', 'funeral', 'siege'], crickets: ['night'] };
+const placeOf = n => Object.keys(PLACE).find(k => PLACE[k].includes(n)) || 'quiet';
+const mapPlace = () => { if (three() && E.atWar(s)) return 'wind'; if (sel && UNIT[sel] && ['hr', 'me'].includes(sel)) return 'sea'; const q = E.when(s.turn).q; return q === 1 ? 'wind' : sel === 'rs' ? 'city' : q === 3 ? 'crickets' : q === 4 ? 'rain' : 'field'; };
+const scene = (n, solemn) => `<div class="scene" style="background-color:${bg[n]}"><img src="assets/scenes/${n}.webp" alt="" width="1440" height="960">${moves(n, solemn) ? `<canvas data-fx="${n}" width="960" height="640" aria-hidden="true"></canvas>` : ''}</div>`;
 const srcs = e => `<ul class="srcs">${(e.src || []).map(k => SOURCES[k]).filter(Boolean).map(x => `<li>${x[2] ? `<a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a>` : esc(x[1])}${x[0] === 'r' ? ` <small>(${tr('unread')})</small>` : ''}</li>`).join('')}</ul>`;
 const history = e => `<p>${rich(e.real[L])}</p>${e.note ? `<p class="note">${rich(e.note[L])}</p>` : ''}<h4>${tr('sources')}</h4>${srcs(e)}`;
 
 // ---------- title
 function title() {
-  document.body.className = 'at-title'; closeModal(); closeOver(); s = null; const sv = saved(); A.wear(0); A.play('plavi-voz');
+  document.body.className = 'at-title'; closeModal(); closeOver(); s = null; const sv = saved(); A.wear(0); A.play('plavi-voz'); A.place('train');
   $('#title').innerHTML = `<img class="tscene" src="assets/scenes/title.webp" alt=""><div class="tbox"><h1>${L ? '<span>Spasi</span> <span>Jugoslaviju</span>' : '<span>Save</span> <span>Yugoslavia</span>'}</h1><p>${tr('sub')}</p>
     <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${sv.over ? ({ 2: '1988', 3: '2000' }[sv.ch] || '1980') : date(sv.turn)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play80s')}</small></button>
     <div class="row"><div class="seg" role="group" aria-label="Language / Jezik"><button data-lang="0" aria-pressed="${!L}">English</button><button data-lang="1" aria-pressed="${!!L}">Srpskohrvatski</button></div></div>
-    <div class="row"><button class="btn small" data-do="archive">${tr('archive')}</button><button class="btn small" data-do="mute">${tr('music')}: ${A.isMuted() ? tr('off') : tr('on')}</button></div></nav><p class="fine">${tr('slice')}</p></div>`;
+    <div class="row"><button class="btn small" data-do="archive">${tr('archive')}</button><button class="btn small" data-do="mute">${tr('sound')}: ${tr('snd' + A.level())}</button></div></nav><p class="fine">${tr('slice')}</p></div>`;
 }
 function setLang(i) { L = i; store.set('sy-lang', L ? 'sh' : 'en'); document.documentElement.lang = L ? 'sh-Latn' : 'en'; if (map) map.lang = L; if (s) { s.lang = L ? 'sh' : 'en'; save(); } }
 
 // ---------- game flow
 function start(state) {
   s = state; document.body.className = 'in-game'; sel = null; tab = 'fed'; sheet = false; $('#title').innerHTML = ''; draw(); map.moved = false; insets(); 
-  if (s.over) return epilogue(); A.play(theme());
+  if (s.over) return epilogue(); A.play(theme()); A.place(mapPlace());
   if (three() && !s.flags.intro3) return intro3(); if (s.ch === 2 && !s.flags.intro2) return intro2(); if (!s.flags.intro) return intro(); s.queue.length ? nextEvent() : (say(news()), draw());
 }
 function intro() {
@@ -67,7 +72,7 @@ function intro() {
 }
 let pick88 = false;
 function choosePerson() {   // who carries on after May 1980
-  A.play('epilog'); modal(`${scene('eight')}<div class="body"><p class="kick">${pick88 ? 1988 : 1980}</p><h2 tabindex="-1">${tr('c_title')}</h2><p>${tr(pick88 ? 'c_text88' : 'c_text')}</p><div class="opts">${Object.entries(CHAR).map(([k, c]) => `<button class="opt person" data-person="${k}"><span class="ot">${esc(c.name)}<small>${c.years ? c.years : ''} <span class="stamp ${c.real ? 'documented' : 'counterfactual'}">${tr(c.real ? 'c_real' : 'c_fake')}</span></small></span><span class="od"><b>${esc(c.role[L])}</b></span><span class="od">${esc(c.who[L])}</span><span class="od up">+ ${esc(c.plus[L])}</span><span class="od down">− ${esc(c.minus[L])}</span></button>`).join('')}</div><div class="end"><button class="btn" data-do="menu">${tr('menu')}</button></div></div>`);
+  A.play('epilog'); A.place(null); modal(`${scene('eight')}<div class="body"><p class="kick">${pick88 ? 1988 : 1980}</p><h2 tabindex="-1">${tr('c_title')}</h2><p>${tr(pick88 ? 'c_text88' : 'c_text')}</p><div class="opts">${Object.entries(CHAR).map(([k, c]) => `<button class="opt person" data-person="${k}"><span class="ot">${esc(c.name)}<small>${c.years ? c.years : ''} <span class="stamp ${c.real ? 'documented' : 'counterfactual'}">${tr(c.real ? 'c_real' : 'c_fake')}</span></small></span><span class="od"><b>${esc(c.role[L])}</b></span><span class="od">${esc(c.who[L])}</span><span class="od up">+ ${esc(c.plus[L])}</span><span class="od down">− ${esc(c.minus[L])}</span></button>`).join('')}</div><div class="end"><button class="btn" data-do="menu">${tr('menu')}</button></div></div>`);
 }
 function intro2() {
   modal(`${scene('eight')}<div class="body"><p class="kick">${esc(CHAR[s.char].name)}, ${date(s.turn)}</p><h2 tabindex="-1">${tr('i2_title')}</h2><p>${tr('i2_text')}</p><p class="lead">${tr('i2_' + (s.consti.succession || 'rotation'))}</p><ul class="how"><li>${tr('i2_1')}</li><li>${tr('i2_2')}</li><li>${tr('i2_3')}</li></ul><p class="fine">${tr('drama')}</p><div class="end"><button class="btn red" data-do="begin2">${tr('begin')}</button></div></div>`);
@@ -75,25 +80,25 @@ function intro2() {
 function intro3() {
   modal(`${scene('tv')}<div class="body"><p class="kick">${esc(CHAR[s.char].name)}, ${date(s.turn)}</p><h2 tabindex="-1">${tr('i3_title')}</h2><p>${tr('i3_text')}</p><p class="lead">${tr('i3_lead')}</p><ul class="how"><li>${tr('i3_1')}</li><li>${tr('i3_2')}</li><li>${tr('i3_3')}</li></ul><p class="fine">${tr('i3_warn')}</p><div class="end"><button class="btn red" data-do="begin3">${tr('begin')}</button></div></div>`);
 }
-function millennium() { s.over = true; save(); say(''); A.play('epilog'); modal(`${scene('kiosks')}<div class="body"><p class="kick">${tr('f3_date')}</p><h2 tabindex="-1">${tr('f3_title')}</h2><p class="lead">${tr(s.toll.dead > 1 ? 'f3_war' : 'f3_peace')}</p><div class="end"><button class="btn red" data-do="epi">${tr('f3_go')}</button></div></div>`); }
-function newYear() { s.over = true; save(); say(''); A.play('epilog'); modal(`${scene('tv')}<div class="body"><p class="kick">${tr('f2_date')}</p><h2 tabindex="-1">${tr('f2_title')}</h2><p class="lead">${tr('f2_text')}</p><div class="end"><button class="btn red" data-do="epi">${tr('d_go')}</button></div></div>`); }
-function beginTurn(first) { s.queue = E.due(s, ALL); save(); draw(); if (s.queue.length) return nextEvent(); if (s.turn >= E.endOf(s)) return finale(); say(news()); if (!first) A.play(theme()); }
+function millennium() { s.over = true; save(); say(''); A.play('epilog'); A.place(null); modal(`${scene('kiosks')}<div class="body"><p class="kick">${tr('f3_date')}</p><h2 tabindex="-1">${tr('f3_title')}</h2><p class="lead">${tr(s.toll.dead > 1 ? 'f3_war' : 'f3_peace')}</p><div class="end"><button class="btn red" data-do="epi">${tr('f3_go')}</button></div></div>`); }
+function newYear() { s.over = true; save(); say(''); A.play('epilog'); A.place(null); modal(`${scene('tv')}<div class="body"><p class="kick">${tr('f2_date')}</p><h2 tabindex="-1">${tr('f2_title')}</h2><p class="lead">${tr('f2_text')}</p><div class="end"><button class="btn red" data-do="epi">${tr('d_go')}</button></div></div>`); }
+function beginTurn(first) { s.queue = E.due(s, ALL); save(); draw(); if (s.queue.length) return nextEvent(); if (s.turn >= E.endOf(s)) return finale(); say(news()); A.place(mapPlace()); if (!first) { A.play(theme()); A.sfx('type', .5); } }
 const finale = () => three() ? millennium() : two() ? newYear() : death();
 function nextEvent() {
-  const id = s.queue[0]; if (!id) { closeModal(); A.play(theme()); if (s.turn >= E.endOf(s)) return finale(); say(news()); draw(); return; }
+  const id = s.queue[0]; if (!id) { closeModal(); A.play(theme()); A.place(mapPlace()); if (s.turn >= E.endOf(s)) return finale(); say(news()); draw(); return; }
   const e = BY[id]; if (!e || s.done.includes(id)) { s.queue.shift(); return nextEvent(); }
   if (e.target && !s.flags.target) { s.flags.target = e.target(s); save(); } const u = s.flags.target && e.target ? s.flags.target : null;
-  A.play(e.solemn ? null : three() ? (['court', 'mine', 'logs', 'kosovo', 'army'].includes(e.scene) && !E.atWar(s) ? 'sedam-osmina' : theme()) : e.cond || ['fog', 'hospital', 'quake', 'prison', 'polje', 'kosovo', 'court'].includes(e.scene) && (two() || e.scene !== 'kosovo') ? 'sedam-osmina' : theme()); A.sfx('paper');
+  A.play(e.solemn ? null : three() ? (['court', 'mine', 'logs', 'kosovo', 'army'].includes(e.scene) && !E.atWar(s) ? 'sedam-osmina' : theme()) : e.cond || ['fog', 'hospital', 'quake', 'prison', 'polje', 'kosovo', 'court'].includes(e.scene) && (two() || e.scene !== 'kosovo') ? 'sedam-osmina' : theme()); A.place(e.solemn ? null : placeOf(e.scene)); if (!e.solemn) A.sfx(e.cond ? 'phone' : 'paper', e.cond ? .7 : 1);
   const kick = e.kind === 'article' ? `${tr('article')} ${e.n} ${tr('of')} 6` : e.date ? e.date[L] : `${tr('crisis')}, ${date(s.turn)}`;
-  modal(`${scene(e.scene)}<div class="body ${e.solemn ? 'solemn' : ''}"><p class="kick">${esc(kick)}</p><h2 tabindex="-1">${rich(e.title[L], u)}</h2><p>${rich((e.alt?.if(s) ? e.alt.text : e.as?.[s.char] || e.text)[L], u)}</p><div class="opts">${e.options.map((o, i) => {
+  modal(`${scene(e.scene, e.solemn)}<div class="body ${e.solemn ? 'solemn' : ''}"><p class="kick">${esc(kick)}</p><h2 tabindex="-1">${rich(e.title[L], u)}</h2><p>${rich((e.alt?.if(s) ? e.alt.text : e.as?.[s.char] || e.text)[L], u)}</p><div class="opts">${e.options.map((o, i) => {
     const poor = E.price(s, o) > s.influence, v = o.vote ? E.vote(s) : null;
     return `<button class="opt" data-opt="${i}" ${poor ? 'disabled' : ''}><span class="ot">${rich(o.t[L], u)}${starsOf(o)}</span>${o.d ? `<span class="od">${esc(plain(o.d[L]))}</span>` : ''}${v ? `<span class="od">${tr('needs')}. ${v.pass ? tr('nowyes') : `${tr('nowno')}: ${v.no.map(k => UNIT[k].name[L]).join(', ')}`}.</span>` : ''}${o.check ? `<span class="od">${esc(o.check.need[L])}. <b>${tr(o.check.ok(s) ? 'nowok' : 'nowfail')}.</b></span>` : ''}${poor ? `<span class="od bad">${tr('w_influence')}</span>` : ''}${e.solemn ? '' : hint(o)}</button>`; }).join('')}</div></div>`, id);
 }
 function pick(i) {
   const e = BY[s.queue[0]]; if (!e) return; const u = e.target ? s.flags.target : null, o = e.options[i], r = E.choose(s, e, i); if (!r) return A.sfx('bad');
-  s.queue.shift(); if (e.target) s.flags.target = null; save(); draw(e.solemn ? undefined : r.d); if (!e.solemn) A.sfx('stamp'); if (r.vetoed || r.lost) A.sfx('bad');
+  s.queue.shift(); if (e.target) s.flags.target = null; save(); draw(e.solemn ? undefined : r.d); if (!e.solemn) A.sfx('stamp'); if ((r.vetoed || r.lost) && !e.solemn) A.sfx('bad');
   const fake = e.st === 'counterfactual', out = (r.lost ? o.lost : o.out)?.[L];
-  modal(`${scene(e.scene)}<div class="body ${e.solemn ? 'solemn' : ''}"><p class="kick">${esc(plain(e.title[L]))}</p><h2 tabindex="-1">${r.vetoed ? tr('vetoed') : r.lost ? tr('lost') : rich(o.t[L], u)}</h2>
+  modal(`${scene(e.scene, e.solemn)}<div class="body ${e.solemn ? 'solemn' : ''}"><p class="kick">${esc(plain(e.title[L]))}</p><h2 tabindex="-1">${r.vetoed ? tr('vetoed') : r.lost ? tr('lost') : rich(o.t[L], u)}</h2>
     ${r.vetoed ? `<p>${tr('vetotext')} <b>${r.vetoed.map(k => `${UNIT[k].name[L]} (${lead(k)})`).join(', ')}</b>.</p><p>${tr('vetowhy')}</p>` : out ? `<p class="out">${rich(out, u)}</p>` : ''}
     ${r.d.length && !e.solemn ? `<h3>${tr('changed')}</h3>${chips(r.d)}` : ''}
     <div class="stampbox"><span class="stamp ${e.st}">${tr(e.st)}</span>${fake || e.solemn ? '' : `<span>${o.hist ? tr('same') : tr('differs')}</span>`}</div>
@@ -109,10 +114,10 @@ function news() {
   if (s.turn === 2) f.push(tr('promulg')); if (q === 2 && s.turn < E.LAST_TURN) f.push(tr('relay')); return f.join(' ') || tr(s.turn < 2 ? 'i_1' : 'quiet');
 }
 const say = t => { $('#ticker').textContent = t; };
-function death() { s.over = true; save(); say(''); A.play('epilog'); modal(`${scene('funeral')}<div class="body"><p class="kick">${tr('d_date')}</p><h2 tabindex="-1">${tr('d_title')}</h2><p class="lead">${tr('d_text')}</p><div class="end"><button class="btn red" data-do="epi">${tr('d_go')}</button></div></div>`); }
+function death() { s.over = true; save(); say(''); A.play('epilog'); A.place(null); modal(`${scene('funeral')}<div class="body"><p class="kick">${tr('d_date')}</p><h2 tabindex="-1">${tr('d_title')}</h2><p class="lead">${tr('d_text')}</p><div class="end"><button class="btn red" data-do="epi">${tr('d_go')}</button></div></div>`); }
 const COL = { demo: '#1f6f78', confed: '#4c8f94', peace: '#8fb5a6', grip: '#c9a24a', partial: '#c9673a', war: '#9c1c18' };
 function epilogue3() {
-  A.play('epilog'); const o = E.outcome(s), en = ENDING3[o.ending], C = CHAR[s.char], seen = s.log.filter(l => EVENTS3.some(e => e.id === l.id)), kept = seen.filter(l => { const e = BY[l.id]; return e.st !== 'counterfactual' && !e.solemn && !e.options[l.i].hist && !l.vetoed && !l.lost; });
+  A.play('epilog'); A.place(null); const o = E.outcome(s), en = ENDING3[o.ending], C = CHAR[s.char], seen = s.log.filter(l => EVENTS3.some(e => e.id === l.id)), kept = seen.filter(l => { const e = BY[l.id]; return e.st !== 'counterfactual' && !e.solemn && !e.options[l.i].hist && !l.vetoed && !l.lost; });
   modal(`${scene(en.scene)}<div class="body epi"><p class="kick">1973 → 2000</p><h2 tabindex="-1">${esc(en.t[L])}</h2><p class="lead">${esc(en.x[L])}</p>
     <table class="count"><tr><th></th><th>${tr('e3_yours')}</th><th>${tr('e3_real')}</th></tr><tr><th>${tr('dead')}</th><td>${o.dead < .01 ? '0' : '~\u00a0' + people(o.dead)}</td><td>${tr('e3_rdead')}</td></tr><tr><th>${tr('fled')}</th><td>${o.fled < .01 ? '0' : '~\u00a0' + people(o.fled)}</td><td>${tr('e3_rfled')}</td></tr><tr><th>${tr('e3_states')}</th><td>${s.flags.union !== undefined ? 1 + o.out.length : 1 + o.out.filter(u => u !== 'ks' && u !== 'vo').length}</td><td>${tr('e3_rstates')}</td></tr></table><p class="fine">${tr('e3_model')}</p>
     ${o.dead > .01 ? `<h3>${tr('e3_truth')}</h3><p>${tr(o.truth >= 6 ? 'e3_t2' : o.truth >= 2.5 ? 'e3_t1' : 'e3_t0')}</p>` : ''}
@@ -122,7 +127,7 @@ function epilogue3() {
 }
 function epilogue() {
   if (three()) return epilogue3();
-  A.play('epilog'); const t2 = two(), C = t2 && CHAR[s.char], p = E.project(s), en = ENDINGS[p.ending], ex = t2 && ENDING2[p.ending] || en.x, no = Math.round((1 - p.warRisk) * 1000), row = k => Math.round(p.out[k] * 1000);
+  A.play('epilog'); A.place(null); const t2 = two(), C = t2 && CHAR[s.char], p = E.project(s), en = ENDINGS[p.ending], ex = t2 && ENDING2[p.ending] || en.x, no = Math.round((1 - p.warRisk) * 1000), row = k => Math.round(p.out[k] * 1000);
   const up = p.factors.filter(f => f.x > .06).slice(0, 5), dn = p.factors.filter(f => f.x < -.06).slice(0, 5), li = (f, i) => `<li>${esc(FACTOR[f.k][i][L])}</li>`;
   modal(`${scene(en.scene)}<div class="body epi"><p class="kick">${t2 ? '1988' : '1980'} → 2000</p><h2 tabindex="-1">${esc(en.t[L])}</h2><p class="lead">${esc(ex[L])}</p>
     <h3>${tr(t2 ? 'e2_head' : 'e_head')}</h3><p class="bignum"><b>${no}</b> ${tr('e_nowar')}</p>
@@ -143,7 +148,7 @@ function draw(d) {
   $('#hud').innerHTML = `<button class="plaque" data-do="menu" title="${tr('menu')}"><b>${date(Math.min(s.turn, E.END3 - 1))}</b><small>${Math.max(0, E.endOf(s) - s.turn)} ${tr(three() ? 'left3' : two() ? 'left2' : 'left')}</small></button>
     <div class="infl" title="${tr('influence')}"><small>${tr('influence')}</small><span role="img" aria-label="${Math.floor(s.influence)}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < Math.floor(s.influence) ? 'on' : ''}">★</i>`).join('')}</span></div>
     <div class="gauges">${gauges().map(([k]) => { if (k === 'dead' || k === 'fled') return `<div class="g toll"><small>${tr(k)}</small><b>${s.toll[k] < .01 ? '0' : people(s.toll[k])}</b></div>`; if (k === 'danger') { const z = where()[1].v; return `<div class="g danger ${z > E.WARLINE ? 'bad' : ''}" title="${tr('dangerd')}"><small>${tr('danger')}</small><span class="bar"><i style="width:${z * 10}%"></i><u style="left:${E.WARLINE * 10}%"></u></span><b>${num(z)}</b></div>`; } const debt = k === 'debt', inf = k === 'infl', p = debt ? Math.min(100, v.debt * (two() ? 3.3 : 4)) : inf ? Math.min(100, v.infl * .6) : v[k], x = dd[k] ?? 0, bad = debt ? v.debt > (three() ? 23 : two() ? 21 : 14) : inf ? v.infl > 60 : v[k] < (two() && k === 'standard' ? 34 : 38); return `<div class="g ${bad ? 'bad' : ''}"><small>${k === 'unity' ? unityName() : tr(k)}</small><span class="bar"><i style="width:${p}%"></i></span><b>${inf && v.infl > 999 ? '> 1000 %' : debt ? num(v.debt) + ' ' + tr('bn') : Math.round(v[k]) + (inf ? ' %' : '')}</b>${Math.abs(x) >= (debt ? .05 : .5) ? `<em class="${x * GOOD[k] > 0 ? 'up' : 'down'}">${x > 0 ? '▲' : '▼'}</em>` : ''}</div>`; }).join('')}</div>
-    <div class="tools"><button data-do="archive" class="btn small">${tr('archive')}</button><button data-do="mute" title="${tr('music')}" class="btn small" aria-pressed="${!A.isMuted()}">♫<span> ${A.isMuted() ? tr('off') : tr('on')}</span></button></div>`;
+    <div class="tools"><button data-do="archive" class="btn small">${tr('archive')}</button><button data-do="mute" title="${tr('sound')}: ${tr('snd' + A.level())}" aria-label="${tr('sound')}: ${tr('snd' + A.level())}" class="btn small">${['♫', '♪', '×'][A.level()]}<span> ${tr('snd' + A.level())}</span></button></div>`;
   $('#modes').innerHTML = [['map', 'm_map'], ['trust', 's_trust'], ['tension', 's_tension'], ['dev', 's_dev']].map(([m, k]) => `<button data-mode="${m}" aria-pressed="${mode === m}">${tr(k)}</button>`).join('');
   $('#next').textContent = tr(E.when(s.turn).half ? 'next2' : 'next'); $('#fedbtn').textContent = tr('fed'); side(); map?.set(s, sel, mode); if (map) map.lang = L; document.body.classList.toggle('sheet', sheet);
   A.wear(Math.min(1, Math.max(0, (E.maxTension(s) - 58) / 40) * .7 + Math.max(0, (v.debt - 15) / 15) * .4) * (two() ? .6 : 1) + (two() ? s.latent.fear * .05 : 0));
@@ -175,8 +180,8 @@ function doAct(a) {
 function doLine(l) { const r = E.setLine(s, l); save(); draw(); if (r.ok) { A.sfx('good'); say(`${tr('lineok')}: ${tr((two() ? 'l2_' : 'l_') + l)}. ${tr((two() ? 'ld2_' : 'ld_') + l)}`); } else { A.sfx('bad'); say(r.why === 'veto' ? `${tr('vetotext')} ${r.no.map(k => UNIT[k].name[L]).join(', ')}.` : tr('w_' + r.why)); } }
 
 // ---------- windows
-function modal(h, k) { const m = $('#modal'); m.innerHTML = `<div class="win" role="dialog" aria-modal="true">${h}</div>`; m.hidden = false; document.body.classList.add('busy'); sheet = false; document.body.classList.remove('sheet'); m.querySelector('.win').scrollTop = 0; m.querySelector('h2')?.focus({ preventScroll: true }); if (map) map.paused = false; }
-function closeModal() { $('#modal').hidden = true; $('#modal').innerHTML = ''; document.body.classList.remove('busy'); }
+function modal(h, k) { const m = $('#modal'); m.innerHTML = `<div class="win" role="dialog" aria-modal="true">${h}</div>`; m.hidden = false; animate(m); document.body.classList.add('busy'); sheet = false; document.body.classList.remove('sheet'); m.querySelector('.win').scrollTop = 0; m.querySelector('h2')?.focus({ preventScroll: true }); if (map) map.paused = false; }
+function closeModal() { animate(null); $('#modal').hidden = true; $('#modal').innerHTML = ''; document.body.classList.remove('busy'); }
 function closeOver() { $('#over').hidden = true; $('#over').innerHTML = ''; back?.focus?.(); back = null; }
 let at = 'events';
 function archive(t = at) {
@@ -199,7 +204,7 @@ const keep = () => { const o = s || saved(); if (o) store.set('sy-seen', JSON.st
 function prepare() { keep(); s = E.historical((Math.random() * 1e9) | 0, ALL); s.lang = L ? 'sh' : 'en'; if (!pick88) save(); document.body.className = 'in-game'; $('#title').innerHTML = ''; sel = null; tab = 'fed'; map && (map.moved = false); draw(); insets(); choosePerson(); }
 const DO = {
   new() { keep(); start(E.newGame((Math.random() * 1e9) | 0, L ? 'sh' : 'en')); }, cont() { const x = saved(); x ? start(x) : title(); }, person() { pick88 = false; choosePerson(); }, on88() { E.startThird(s); save(); closeModal(); start(s); }, from88() { pick88 = true; prepare(); }, begin3() { s.flags.intro3 = 1; closeModal(); beginTurn(1); }, begin2() { s.flags.intro2 = 1; closeModal(); beginTurn(1); }, from80() { pick88 = false; prepare(); }, begin() { s.flags.intro = 1; closeModal(); beginTurn(1); }, after() { nextEvent(); }, epi: epilogue, menu() { save(); title(); }, archive: () => archive(), closeover: closeOver,
-  mute() { A.setMuted(!A.isMuted()); s && document.body.classList.contains('in-game') ? draw() : title(); }, copy, sheet() { sheet = !sheet; document.body.classList.toggle('sheet', sheet); },
+  mute() { A.cycle(); s && document.body.classList.contains('in-game') ? draw() : title(); }, copy, sheet() { sheet = !sheet; document.body.classList.toggle('sheet', sheet); },
 };
 document.addEventListener('click', e => {
   A.unlock(); const b = e.target.closest('button'); if (!e.target.closest('#gloss')) $('#gloss').hidden = true; if (!b) { if (e.target.id === 'over') closeOver(); return; } const d = b.dataset;
@@ -211,7 +216,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') { const w = !$('#over').hidden ? $('#over') : !$('#modal').hidden ? $('#modal') : null; if (w) { const f = [...w.querySelectorAll('button:not(:disabled),summary,a')], i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0]?.focus(); } } return; }
   if (!$('#over').hidden || e.ctrlKey || e.metaKey || e.altKey) return; const o = /^[1-3]$/.test(e.key) && document.querySelector(`#modal [data-opt="${e.key - 1}"]:not(:disabled)`); if (o) o.click();
 });
-function choose(u) { sel = u; tab = 'unit'; sheet = !!u; if (u) A.sfx('click'); draw(); }
+function choose(u) { sel = u; tab = 'unit'; sheet = !!u; if (u) A.sfx('click'); if (s && !s.over && $('#modal').hidden) A.place(mapPlace()); draw(); }
 addEventListener('resize', insets);
 (async () => {
   setLang(L); try { bg = await (await fetch('data/scenes.json')).json(); } catch {}

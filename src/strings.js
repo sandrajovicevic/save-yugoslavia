@@ -60,6 +60,7 @@ export const S = {
   e2_head: ['Where the country stands', 'Gde je zemlja sada'], e2_model: ['From your position at the start of 1988 the game played the years up to 2000 a thousand times. This is a model with openly stated assumptions, not a prophecy.', 'Od vaše pozicije početkom 1988. igra je hiljadu puta odigrala godine do 2000. Ovo je model s otvoreno navedenim pretpostavkama, a ne proročanstvo.'], e2_yours: ['The constitution, as it stands', 'Ustav, kakav je sada'],
   e2_debt: ['Foreign debt {x} billion dollars, inflation {i} per cent a year. In reality the debt was a little over 20 billion, and inflation was well above 100 per cent.', 'Spoljni dug {x} milijardi dolara, inflacija {i} odsto godišnje. U stvarnosti je dug bio nešto preko 20 milijardi, a inflacija znatno iznad 100 odsto.'], e2_fate: ['And the real person?', 'A stvarna osoba?'], e2_fake: ['And who was that?', 'A ko je to bio?'],
   e2_next: ['The story goes on. In the years 1988–2000 you no longer read forecasts: you decide, quarter by quarter, whether it comes to war, and what you do if it does.', 'Priča se nastavlja. U godinama 1988–2000. više ne čitate prognoze: kvartal po kvartal odlučujete hoće li doći do rata i šta ćete uraditi ako dođe.'],
+  sound: ['Sound', 'Zvuk'], snd0: ['all', 'sve'], snd1: ['no music', 'bez muzike'], snd2: ['off', 'isključen'],
   // chapter 3
   play88: ['Start in 1988', 'Počni od 1988.'],
   cont88: ['On into 1988', 'Dalje u 1988.'],

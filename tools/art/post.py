@@ -3,7 +3,9 @@ import sys,glob,os,json
 from PIL import Image,ImageEnhance,ImageFilter
 R,SP,SC,REPO=sys.argv[1:]; os.makedirs(REPO+'/data',exist_ok=True)
 def pop(im,c=1.06,s=1.12): return ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(s)).enhance(c)
-m=Image.open(R+'/map.png').convert('RGB'); m=pop(m).filter(ImageFilter.UnsharpMask(1.2,60,2)); m.save(REPO+'/assets/map/map.webp',quality=88,method=6)
+m=Image.open(R+'/map.png').convert('RGB'); m=pop(m).filter(ImageFilter.UnsharpMask(1.2,60,2)); m.save(REPO+'/assets/map/map.webp',quality=84,method=6)
+for q in('winter','autumn'):                               # python terrain.py ... winter / autumn, copied into the same folder
+    if os.path.exists(f'{R}/map_{q}.png'): pop(Image.open(f'{R}/map_{q}.png').convert('RGB')).filter(ImageFilter.UnsharpMask(1.2,60,2)).save(f'{REPO}/assets/map/map_{q}.webp',quality=82,method=6)
 def clean_mask(m):
     """The flat-colour pass speckles on sea cliffs: give cliff pixels to the nearest republic, open water to nobody, then smooth."""
     import numpy as np; from scipy import ndimage as nd
@@ -28,5 +30,5 @@ json.dump(out,open(REPO+'/data/map.json','w'),separators=(',',':'))
 bg={}
 for f in sorted(glob.glob(SC+'/*.png')):
     k=os.path.basename(f)[:-4]; im=Image.open(f).convert('RGBA'); a=im.getchannel('A'); rgb=pop(im.convert('RGB'),1.08,1.1); bg[k]=open(f[:-3]+'txt').read()
-    im=rgb.convert('RGBA'); im.putalpha(a); im.save(f'{REPO}/assets/scenes/{k}.webp',quality=86,method=6)
+    im=rgb.convert('RGBA'); im.putalpha(a); im.save(f'{REPO}/assets/scenes/{k}.webp',quality=82,method=6)
 json.dump(bg,open(REPO+'/data/scenes.json','w'),indent=1)

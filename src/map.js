@@ -8,7 +8,8 @@ export class GameMap {
   async load() {
     const m = await (await fetch('data/map.json')).json(); this.m = m; const names = Object.keys(m.sprites);
     const [bg, mask, ...sp] = await Promise.all([img('assets/map/map.webp'), img('assets/map/mask.png'), ...names.map(n => img(`assets/sprites/${n}.png`))]);
-    this.bg = bg; this.sp = Object.fromEntries(names.map((n, i) => [n, sp[i]]));
+    this.pics = { summer: bg }; this.season = 'summer'; this.life(bg); setTimeout(() => ['winter', 'autumn'].forEach(k => img(`assets/map/map_${k}.webp`).then(i => { this.pics[k] = i; }).catch(() => {})), 400);
+    this.sp = Object.fromEntries(names.map((n, i) => [n, sp[i]]));
     const c = document.createElement('canvas'); this.mw = c.width = mask.width; this.mh = c.height = mask.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(mask, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height).data; this.ids = new Uint8Array(c.width * c.height); for (let i = 0; i < this.ids.length; i++) this.ids[i] = Math.min(8, Math.round(d[i * 4] / 28));
     const sum = {}; for (let i = 0; i < this.ids.length; i++) { const k = this.ids[i]; if (k) { const s = sum[k] ||= [0, 0, 0]; s[0] += i % this.mw; s[1] += (i / this.mw) | 0; s[2]++; } }
@@ -17,6 +18,24 @@ export class GameMap {
     const lens = p => { let L = 0; const a = [0]; for (let i = 1; i < p.length; i++) a.push(L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return a; };
     this.path = Object.fromEntries(Object.entries(m.paths).map(([k, p]) => [k, { p, a: lens(p) }]));
     this.bind(); this.resize(); addEventListener('resize', () => this.resize()); this.paint(); requestAnimationFrame(t => this.frame(t));
+  }
+  life(bg) {                                          // where the sea is (for glints), and soft clouds
+    const w = 480, h = 270, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bg, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, S = [], blue = (i, j) => { const k = (j * w + i) * 4; return d[k + 2] > d[k] + 55; };
+    for (let j = 2; j < h - 2; j++) for (let i = 4; i < w - 4; i++) if (blue(i, j) && blue(i - 4, j) && blue(i + 4, j) && blue(i, j - 2) && blue(i, j + 2)) S.push([i * 6, j * 6]);
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; this.sea = Array.from({ length: S.length ? 260 : 0 }, () => { const p = S[Math.floor(rnd() * S.length)]; return [p[0] + rnd() * 6, p[1] + rnd() * 6, rnd() * 9, 5 + rnd() * 9]; });
+    const k = this.cloud = document.createElement('canvas'); k.width = 420; k.height = 220; const y = k.getContext('2d'); for (let i = 0; i < 16; i++) { const a = 80 + rnd() * 260, b = 75 + rnd() * 70, q = 34 + rnd() * 40, g = y.createRadialGradient(a, b, 0, a, b, q); g.addColorStop(0, 'rgba(24,26,40,.55)'); g.addColorStop(1, 'rgba(24,26,40,0)'); y.fillStyle = g; y.fillRect(0, 0, 420, 220); }
+    this.flakes = Array.from({ length: 130 }, () => [rnd(), rnd(), .4 + rnd() * .6]);
+  }
+  ground(c, q) {                                      // the season's picture, with a slow change-over
+    const k = { 0: 'winter', 3: 'autumn' }[q] || 'summer', want = this.pics[k] ? k : this.season; if (want !== this.season) { this.old = this.season; this.season = want; this.turned = this.t; }
+    const a = this.old ? Math.min(1, (this.t - this.turned) / (still ? .01 : 1.8)) : 1; if (a < 1) c.drawImage(this.pics[this.old], 0, 0, this.m.w, this.m.h); else this.old = null; c.globalAlpha = a; c.drawImage(this.pics[this.season], 0, 0, this.m.w, this.m.h); c.globalAlpha = 1;
+    if (this.season === 'summer' && q === 1) { c.fillStyle = 'rgba(190,235,150,.07)'; c.fillRect(0, 0, this.m.w, this.m.h); }
+    c.lineCap = 'round'; c.strokeStyle = '#e9f8ff'; c.lineWidth = 1.6; for (const p of this.sea) { const s = Math.sin((still ? 2 : this.t) * .9 + p[2]); if (s > .1) { c.globalAlpha = (s - .1) * .42; c.beginPath(); c.moveTo(p[0] - p[3], p[1]); c.quadraticCurveTo(p[0], p[1] - 2.4, p[0] + p[3], p[1]); c.stroke(); } } c.globalAlpha = 1;
+  }
+  sky(c) {                                            // cloud shadows, gulls over the Adriatic, smoke where there is war
+    const T = still ? 40 : this.t; c.globalAlpha = .17; for (let i = 0; i < 6; i++) { const w = 620 + i % 3 * 190, x = (T * (7 + i % 3 * 2) + i * 610) % (this.m.w + 1100) - 900; c.drawImage(this.cloud, x, 90 + (i * 397) % 1150, w, w * .5); } c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(250,250,246,.95)'; c.lineWidth = 2.2; for (let i = 0; i < 7; i++) { const x = 900 + Math.sin(T * .09 + i * .5) * 420 + i * 26, y = 1065 + Math.cos(T * .13 + i * .5) * 60 + (i % 3) * 17, f = Math.sin(T * 7 + i * 1.3) * 4; c.beginPath(); c.moveTo(x - 9, y - 3 - f); c.quadraticCurveTo(x - 3, y - 3, x, y); c.quadraticCurveTo(x + 3, y - 3, x + 9, y - 3 - f); c.stroke(); }
+    for (const u in this.state.war || {}) for (const [n, at] of [UNIT[u].at, ...UNIT[u].sites].slice(0, 4).entries()) { const p = this.m.places[at]; if (!p) continue; for (let i = 0; i < 9; i++) { const a = (T / 11 + i / 9 + n * .21) % 1; c.fillStyle = `rgba(48,42,42,${.30 * (1 - a) * Math.min(1, a * 5) * Math.min(1, .35 + this.state.war[u] / 8)})`; c.beginPath(); c.arc(p[0] + 34 + a * 74 + Math.sin(a * 8 + n) * 7, p[1] - 14 - a * 150, 6 + a * 30, 0, 7); c.fill(); } }
   }
   resize() { if (!this.m) return; const r = this.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; this.dpr = d; this.cv.width = r.width * d; this.cv.height = r.height * d; if (!this.moved) this.home(); else this.clampCam(); }
   home() { if (!this.m) return; const i = this.inset, w = Math.max(200, this.W - i.l - i.r), h = Math.max(160, this.H - i.t - i.b), bw = BOX[2] - BOX[0], bh = BOX[3] - BOX[1]; let z = Math.min(w / bw, h / bh); if (this.W < 700) z = Math.max(z, h / bh * .62); z = Math.max(z, this.minZ()); this.cam.z = z; this.cam.x = (BOX[0] + BOX[2]) / 2 - ((i.l - i.r) / 2) / z; this.cam.y = (BOX[1] + BOX[3]) / 2 - ((i.t - i.b) / 2) / z; this.moved = false; this.clampCam(); }
@@ -70,12 +89,15 @@ export class GameMap {
   frame(ms) {
     requestAnimationFrame(t => this.frame(t)); if (document.hidden || !this.state || this.paused) return; if (ms - (this.last || 0) < 30) return; this.last = ms; this.t = ms / 1000;
     const c = this.c, z = this.cam.z * this.dpr, q = when(this.state.turn).q - 1; c.setTransform(z, 0, 0, z, this.cv.width / 2 - this.cam.x * z, this.cv.height / 2 - this.cam.y * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
-    c.fillStyle = '#3b1d0e'; c.fillRect(-4000, -4000, 12000, 12000); c.drawImage(this.bg, 0, 0); const tint = ['rgba(226,236,255,.20)', null, 'rgba(255,205,90,.07)', 'rgba(170,80,20,.13)'][q]; if (tint) { c.fillStyle = tint; c.fillRect(0, 0, this.m.w, this.m.h); }
+    c.fillStyle = '#3b1d0e'; c.fillRect(-4000, -4000, 12000, 12000); this.ground(c, q);
     c.drawImage(this.ov, 0, 0, this.m.w, this.m.h); this.drawn = this.items(); for (const o of this.drawn) c.drawImage(this.sp[o.spr], o.x, o.y, o.w, o.h);
     this.smoke = this.smoke.filter(p => this.t - p[2] < 4); for (const p of this.smoke) { const a = (this.t - p[2]) / 4; c.fillStyle = `rgba(235,230,222,${.5 * (1 - a)})`; c.beginPath(); c.arc(p[0] + a * 30, p[1] - a * 46, 4 + a * 13, 0, 7); c.fill(); }
+    this.sky(c);
     if (!still) { const k = (this.t / 46) % 1.6; if (k < 1) { const p = this.path.plane.p, x = p[0][0] + (p[1][0] - p[0][0]) * k, y = p[0][1] + (p[1][1] - p[0][1]) * k - 210; c.globalAlpha = .22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(x + 40, y + 190, 40, 8, .1, 0, 7); c.fill(); c.globalAlpha = 1; const m = this.m.sprites.jat; c.drawImage(this.sp.jat, x - m[2], y - m[3]); } }
+    const mood = Object.keys(this.state.war || {}).length ? .20 : this.state.ch === 3 && this.state.latent.fear > 6 ? .08 : 0; if (mood) { c.fillStyle = `rgba(44,40,58,${mood})`; c.fillRect(-4000, -4000, 12000, 12000); }
     const u = 1 / this.cam.z, fs = (this.W < 700 ? 13 : 15) * u; c.textAlign = 'center'; c.lineJoin = 'round'; c.font = `${fs}px "Paytone One", sans-serif`;
     for (const k of UNITS) { const p = this.center[k], n = UNIT[k].name[this.lang || 0], o = { hr: [-330, -60], ba: [0, 40], ks: [-6, 58], me: [-24, -52], si: [-30, 70], vo: [30, -46], rs: [40, 74], mk: [30, 60] }[k] || [0, 0], sub = this.mode === 'map' ? null : Math.round(this.state.units[k][this.mode]); c.lineWidth = 4 * u; c.strokeStyle = 'rgba(38,18,10,.82)'; c.fillStyle = k === this.sel ? '#ffe25c' : '#fff6de'; const lines = k === 'ba' && this.W < 700 ? [n.split(/ and | i /)[0]] : [n]; if (sub !== null) lines.push(String(sub)); lines.forEach((l, i) => { c.strokeText(l, p[0] + o[0], p[1] + o[1] + i * fs * 1.1); c.fillText(l, p[0] + o[0], p[1] + o[1] + i * fs * 1.1); }); }
+    if (this.season === 'winter' && !still) { c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.fillStyle = 'rgba(255,255,255,.8)'; for (const f of this.flakes) { const y = (f[1] + this.t * .045 * f[2]) % 1, x = (f[0] + Math.sin(this.t * .4 + f[1] * 20) * .01 + 1) % 1; c.beginPath(); c.arc(x * this.W, y * this.H, f[2] * 1.9, 0, 7); c.fill(); } c.setTransform(z, 0, 0, z, this.cv.width / 2 - this.cam.x * z, this.cv.height / 2 - this.cam.y * z); }
     this.fx = this.fx.filter(f => this.t - f.t < 2.2); c.font = `${fs * 1.15}px "Paytone One", sans-serif`; for (const f of this.fx) { const a = (this.t - f.t) / 2.2; c.globalAlpha = 1 - a * a; c.lineWidth = 4 * u; c.strokeStyle = 'rgba(38,18,10,.9)'; c.fillStyle = f.good ? '#c8f07a' : '#ff9a7a'; const y = f.y - (still ? 0 : a * 50 * u); c.strokeText(f.text, f.x, y); c.fillText(f.text, f.x, y); } c.globalAlpha = 1;
   }
 }
