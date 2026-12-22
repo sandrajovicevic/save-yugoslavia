@@ -1,6 +1,6 @@
 // People, places, terms and sources of the 1980-1987 chapter.
 import { turnOf as T } from '../engine.js';
-// Party leaders of the eight units, by first turn in office (checked against lists found by search; see docs/HISTORY.md for gaps)
+// Party leaders of the eight units, by first turn in office. Most changes fell in April or May, so the new name appears from the second half of the year; see docs/HISTORY.md
 export const LEADS = {
   si: [[0, 'France Popit'], [T(1982, 3), 'Andrej Marinc'], [T(1986, 3), 'Milan Kučan']],
   hr: [[0, 'Milka Planinc'], [T(1982, 3), 'Jure Bilić'], [T(1983, 3), 'Josip Vrhovec'], [T(1984, 3), 'Mika Špiljak'], [T(1986, 3), 'Stanko Stojčević']],
@@ -8,7 +8,7 @@ export const LEADS = {
   rs: [[0, 'Tihomir Vlaškalić'], [T(1982, 3), 'Dušan Čkrebić'], [T(1984, 3), 'Ivan Stambolić'], [T(1986, 3), 'Slobodan Milošević']],
   me: [[0, 'Veselin Đuranović'], [T(1977, 2), 'Vojo Srzentić'], [T(1982, 3), 'Dobroslav Ćulafić'], [T(1984, 3), 'Marko Orlandić'], [T(1986, 3), 'Miljan Radović']],
   mk: [[0, 'Angel Čemerski'], [T(1982, 3), 'Krste Markovski'], [T(1984, 3), 'Milan Pančevski'], [T(1986, 3), 'Jakov Lazaroski']],
-  ks: [[0, 'Mahmut Bakalli'], [T(1981, 3), 'Veli Deva'], [T(1982, 3), 'Sinan Hasani'], [T(1983, 3), 'Ilijaz Kurteši'], [T(1984, 3), 'Kolë Shiroka'], [T(1986, 3), 'Azem Vllasi']],
+  ks: [[0, 'Mahmut Bakalli'], [T(1981, 3), 'Veli Deva'], [T(1982, 3), 'Sinan Hasani'], [T(1983, 3), 'Ilijaz Kurteši'], [T(1984, 3), 'Svetislav Dolašević'], [T(1985, 3), 'Kolë Shiroka'], [T(1986, 3), 'Azem Vllasi']],
   vo: [[0, 'Dušan Alimpić'], [T(1981, 3), 'Boško Krunić'], [T(1982, 3), 'Marko Đuričin'], [T(1983, 3), 'Slavko Veselinov'], [T(1984, 3), 'Boško Krunić'], [T(1985, 3), 'Đorđe Stojšić']],
 };
 export const VOICE2 = {
@@ -84,6 +84,8 @@ export const SOURCES2 = {
   wpparacin: ['c', 'Paraćin massacre, Wikipedia', wp('Para%C4%87in_massacre')], vremeparacin: ['c', 'Vreme, on the crime in Paraćin', 'https://vreme.com/vreme/zlocin-u-paracinu-pet-godina-posle-uvod-u-opstu-vojnu-kalvariju/'],
   camslo: ['c', 'Changes in the attitudes of Slovenian communist leaders toward Yugoslav statehood (Nationalities Papers)', 'https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/604BE40B038FAAD4635E78DCFAB7438E/S0090599224000321a.pdf/changes-in-the-attitudes-of-slovenian-communist-leaders-toward-yugoslav-statehood-in-the-late-1980s.pdf'], bpbamend: ['c', 'Bundeszentrale für politische Bildung, on political development in Yugoslavia', 'https://www.bpb.de/shop/zeitschriften/apuz/archiv/534366/die-politische-entwicklung-in-jugoslawien/'],
   wpmarkovic: ['c', 'Ante Marković, Wikipedia', wp('Ante_Markovi%C4%87')], wpgligorov: ['c', 'Kiro Gligorov, Wikipedia', wp('Kiro_Gligorov')], wpdolanc: ['c', 'Stane Dolanc, Wikipedia', wp('Stane_Dolanc')],
+  nikolictito: ['c', 'K. Nikolić, “Even After Tito – Tito” (CEEOL)', 'https://www.ceeol.com/search/chapter-detail?id=761530'], dodis83: ['c', 'Diplomatic Documents of Switzerland, the 1983 credits for Yugoslavia', 'https://dodis.ch/dossier/33919'], nzz83: ['c', 'Neue Zürcher Zeitung, on the Bern conference of January 1983', 'https://www.dodis.ch/sites/default/files/doc/2023-02-20_NZZ.pdf'], selinic: ['c', 'S. Selinić, Milka Planinc and the External Debt, Istorija 20. veka 2/2024', 'https://istorija20veka.rs/wp-content/uploads/2024/07/2024_2_11_sel_471-488.pdf'],
+  guard88: ['c', 'The Guardian, 26 November 1988 (archive page)', 'https://www.inkl.com/news/how-milosevic-stripped-kosovo-s-autonomy-archive-1989'], labin87: ['c', 'A. Matošević, on the 1987 Labin miners’ strike (Hrčak)', 'https://hrcak.srce.hr/en/clanak/361485'], strikes87: ['c', 'Timeline of strikes in 1987, Wikipedia', 'https://www.wikiwand.com/en/articles/Timeline_of_strikes_in_1987'], borovo88: ['c', 'Borovo 1988, archive of the workers’ march', 'https://borovo1988.radnickaprava.org/en/ljeto-1988-hocemo-platu-hocemo-hleba'],
 };
 export const FACTOR2 = {
   'hold.infl': [['Money was still worth something', 'Novac je još nešto vredeo'], ['Money was melting in people’s hands', 'Novac se ljudima topio u rukama']],

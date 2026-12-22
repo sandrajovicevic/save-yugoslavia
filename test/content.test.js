@@ -51,3 +51,9 @@ test('no note in chapter 3 rests on an unconfirmed claim, and every source is us
   const used = new Set(EVENTS3.flatMap(e => e.src));
   for (const k of ['siol90', 'gaspari', 'wpplitvice', 'upipanic', 'ictyhalil', 'unhcrba', 'wpedu96', 'wpalb97', 'ictysain', 'wpbataj', 'alisic']) assert.ok(used.has(k) && SOURCES3[k], k);
 });
+test('no note in chapters 1 and 2 rests on an unconfirmed claim, and their added sources are used', () => {
+  const early = [...EVENTS, ...EVENTS2], used = new Set(early.flatMap(e => e.src));
+  assert.ok(!/general knowledge|general accounts|not verified|not checked|opštih prikaza|nije provereno|nisu proverene/.test(JSON.stringify(early)));
+  for (const k of ['nikolictito', 'dodis83', 'nzz83', 'selinic', 'guard88', 'labin87', 'strikes87', 'borovo88', 'wpbob']) assert.ok(used.has(k) && SOURCES[k], k);
+  const ks = LEADS.ks.filter(([t]) => t <= E.turnOf(1985, 1)).at(-1); assert.equal(ks[1], 'Svetislav Dolašević');
+});
