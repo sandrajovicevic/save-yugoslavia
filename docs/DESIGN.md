@@ -60,8 +60,14 @@ Two known weaknesses. A tireless script that never wastes a star is completely s
 - **Danger of war** adds up fear, weapons outside control, regional tension, the army, legitimacy, whether an agreed exit exists, negotiations and wars next door. Past 5 of 10 war is likelier than peace, give or take one point of luck.
 - **Three crossroads:** June 1991, April 1992, spring 1998. Each has a peaceful counterpart event.
 - **In a war** the player can only shorten it, get people out and record facts. No option wins it, none scores the killed.
-- **Solemn events** (Vukovar, the camps, the Old Bridge, Markale, Srebrenica, Operation Storm, the expulsions of 1999 and others) show no hints or scores, play no music and open the historical note at once. No choice made on 11 July 1995 prevents the genocide; the text says that the decisions that could have lay earlier.
+- **Solemn events** (Vukovar, the camps, the Old Bridge, Markale, Srebrenica, Operation Storm, the expulsions of 1999 and others) show no hints or scores, play no music, place sounds or effects, and open the historical note at once. No choice made on 11 July 1995 prevents the genocide; the text says that the decisions that could have lay earlier.
 - **Tolls** follow from the length and intensity of each war, calibrated so that history gives roughly the documented totals.
+
+## Look and sound
+- **Seasons:** summer, autumn and winter are three renders of the same scene. Winter leaves the coast bare. Spring is the summer picture with a light green tint.
+- **War on the map** is a darker tone and thin smoke over towns. No explosions, no units firing. Pictures of the gravest events do not move, apart from candle light.
+- **Sound button** has three steps: all, no music, off. With "reduce motion" set in the system, map and pictures stand still.
+- **Pictures** are framed automatically (`fit` in `scenes.py`), so no corner of a model is cut off.
 
 ## Next
 1. Play testing, and a native read of the Serbo-Croatian text.

@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { ARTICLES } from '../src/content/articles.js'; import { EVENTS, LATER } from '../src/content/events.js'; import { UNIT, LANDMARKS, GLOSSARY, SOURCES, ENDINGS, FACTOR, REAL_END } from '../src/content/world.js';
 import { EVENTS2, LATER2, NEWS2 } from '../src/content/events2.js'; import { CHAR, VOICE2, LEADS, ENDING2, REAL_END2 } from '../src/content/world2.js';
 import { EVENTS3, LATER3, NEWS3 } from '../src/content/events3.js'; import { LEADS3, VOICE3, DANGER, ENDING3, REAL_END3, SOURCES3 } from '../src/content/world3.js';
-import { S } from '../src/strings.js'; import * as E from '../src/engine.js';
+import { S } from '../src/strings.js'; import { SCENE_FX, moves } from '../src/fx.js'; import * as E from '../src/engine.js';
 const all = [...ARTICLES, ...EVENTS, ...EVENTS2, ...EVENTS3], map = JSON.parse(readFileSync('data/map.json')), bg = JSON.parse(readFileSync('data/scenes.json'));
 const pair = (p, w) => assert.ok(Array.isArray(p) && p.length === 2 && p.every(x => typeof x === 'string' && x.trim()), 'missing translation: ' + w);
 const ROLES = ['inside', 'between', 'outside'];
@@ -38,6 +38,9 @@ for (const e of all) test('content: ' + e.id, () => {
 test('files the map and music need exist', () => {
   for (const k in map.sprites) assert.ok(existsSync(`assets/sprites/${k}.png`), k); for (const l of LANDMARKS) { assert.ok(map.sprites[l.spr], l.spr); assert.ok(map.places[l.at], l.at); }
   for (const k in UNIT) { assert.ok(map.places[UNIT[k].at]); UNIT[k].sites.forEach((p, i) => { assert.ok(map.places[p], p); assert.ok(map.sprites[UNIT[k].build[i]]); }); }
-  for (const k of Object.keys(JSON.parse(readFileSync('assets/music/loops.json')))) assert.ok(existsSync(`assets/music/${k}.mp3`), k); for (const k in ENDINGS) { pair(ENDINGS[k].t, k); pair(ENDINGS[k].x, k); assert.ok(bg[ENDINGS[k].scene]); }
+  for (const k of Object.keys(JSON.parse(readFileSync('assets/music/loops.json')))) assert.ok(existsSync(`assets/music/${k}.mp3`), k);
+  for (const k of Object.keys(JSON.parse(readFileSync('assets/sound/loops.json')))) assert.ok(existsSync(`assets/sound/${k}.mp3`), k); for (const k of ['click', 'stamp', 'paper', 'good', 'bad', 'turn', 'phone', 'type']) assert.ok(existsSync(`assets/sound/fx_${k}.mp3`), k); for (const k of ['map', 'map_winter', 'map_autumn']) assert.ok(existsSync(`assets/map/${k}.webp`), k);
+  for (const k in ENDINGS) { pair(ENDINGS[k].t, k); pair(ENDINGS[k].x, k); assert.ok(bg[ENDINGS[k].scene]); }
 });
 test('every cause named by the model has words for both directions', () => { const s = E.newGame(); Object.assign(s.consti, { veto: 'full', bank: 'republics' }); for (const f of E.project(s, 10).factors) assert.equal(FACTOR[f.k]?.length, 2, f.k); E.startSecond(s, 'jasna'); for (const f of E.project(s, 10).factors) assert.equal(FACTOR[f.k]?.length, 2, f.k); });
+test('pictures of the gravest events do not move, apart from candle light', () => { for (const e of all.filter(e => e.solemn)) assert.ok(!moves(e.scene, e.solemn) || e.scene === 'candles', `${e.id}: ${e.scene}`); for (const k in SCENE_FX) assert.ok(bg[k], k); assert.equal((readFileSync('src/main.js', 'utf8').match(/scene\(e\.scene\)/g) || []).length, 0); });

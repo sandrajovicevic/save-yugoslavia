@@ -1,7 +1,7 @@
 """Original soundtrack, synthesised in the style of a 16-bit console. python compose.py outdir
 Seamless loops: each file is [last .25s][loop][first .25s]; the game loops the middle."""
 import numpy as np, sys, re, subprocess, json, os
-SR=32000; OUT=sys.argv[1]; rng=np.random.default_rng(45)
+SR=44100; OUT=sys.argv[1]; rng=np.random.default_rng(45)
 NM=dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)
 def midi(n): m=re.match(r'([A-G])([#b]?)(\d)',n); return 12*(int(m[3])+1)+NM[m[1]]+{'#':1,'b':-1,'':0}[m[2]]
 hz=lambda m:440*2**((m-69)/12)
@@ -16,29 +16,57 @@ def osc(kind,f,n,vib=0,vr=5.5,det=0):
         a={'saw':1/k,'sq':(1/k if k%2 else 0),'pulse':np.sin(np.pi*k*.25)/k*1.6,'tri':((-1)**(k//2)/k**2 if k%2 else 0)}[kind]
         if a: y+=a*np.sin(2*np.pi*k*ph)
     return y
+def hp(x,fc):
+    X=np.fft.rfft(x); f=np.fft.rfftfreq(len(x),1/SR); return np.fft.irfft(X*(f/fc)**2/(1+(f/fc)**4)**.5,len(x))
+def sweep(x,f0,f1,tau):
+    """filter that opens or closes during the note: a blend of three fixed ones"""
+    e=np.exp(-np.arange(len(x))/SR/tau); return lp(x,f1)*(1-e)+lp(x,f0)*e
+_n={}
 def note(ins,m,dur):
-    f=hz(m); rel=dict(harm=.08,lead=.09,bell=.8,bass=.05,tamb=.15,str=.35,brass=.1,organ=.12,ep=.4)[ins]; n=int((dur+rel)*SR); E=lambda a,d,s:env(n,a,d,s,rel,dur)
-    if ins=='harm': y=(osc('pulse',f,n,.005,5,.004)+osc('saw',f,n,.005,5,-.005)*.7+osc('pulse',2*f,n,0,5,.002)*.25)*.33; return lp(y,3800)*E(.035,.6,.8)
-    if ins=='lead': return lp(osc('sq',f,n,.007,6),4200)*.42*E(.008,.35,.55)
-    if ins=='bell': t=np.arange(n)/SR; return np.sin(2*np.pi*f*t+1.8*np.exp(-t*5)*np.sin(2*np.pi*3.5*f*t))*.5*np.exp(-t*3.2)*np.clip((dur+rel-t)/rel,0,1)
-    if ins=='ep': t=np.arange(n)/SR; return np.sin(2*np.pi*f*t+1.1*np.exp(-t*3)*np.sin(2*np.pi*f*t))*.4*E(.004,.9,.3)
-    if ins=='bass': return lp(osc('tri',f,n)*.8+osc('sq',f,n)*.22,1200)*E(.005,.25,.6)
-    if ins=='tamb':
-        t=np.arange(n)/SR; y=sum(np.sin(2*np.pi*k*f*t*(1+.0003*k*k))*np.exp(-t*(3+1.6*k))/k**.9 for k in range(1,min(14,int(SR*.45/f)))); return y*.42*np.clip((dur+rel-t)/rel,0,1)*np.clip(t/.002,0,1)
-    if ins=='str': return lp(osc('saw',f,n,.004,5,.004)+osc('saw',f,n,.004,4.6,-.004),2300)*.2*E(.14,2,.85)
-    if ins=='brass': return lp(osc('saw',f,n,.004)*.5,3000)*E(.03,.18,.55)
-    if ins=='organ': return (osc('sq',f,n)*.2+np.sin(2*np.pi*2*f*np.arange(n)/SR)*.15+np.sin(2*np.pi*.5*f*np.arange(n)/SR)*.25)*E(.03,3,.9)
+    """four takes of every note, so that repeated notes do not sound stamped"""
+    v=int(rng.integers(4)); k=(ins,m,round(dur,3),v)
+    if k not in _n: _n[k]=voice(ins,m,dur,v)
+    return _n[k]
+def voice(ins,m,dur,v):
+    f=hz(m)*2**((v-1.5)*1.6/1200); rel=dict(harm=.10,lead=.12,bell=1.3,bass=.07,tamb=.35,str=.5,brass=.14,organ=.16,ep=.6)[ins]; n=int((dur+rel)*SR); t=np.arange(n)/SR; E=lambda a,d,s:env(n,a,d,s,rel,dur); br=rng.normal(0,1,n)
+    if ins=='harm':                                         # accordion: three reeds beating against each other, breath of the bellows
+        y=osc('pulse',f,n)+osc('pulse',f,n,det=.0062)*.85+osc('saw',f,n,det=-.0055)*.55+osc('pulse',f*2,n,det=.002)*.22+osc('tri',f/2,n)*.25
+        y=y*.25*(1+.05*np.sin(2*np.pi*4.7*t+v))+hp(br,2500)*.006; return sweep(y,2200,4300,.08)*E(.045,.8,.86)*(.9+.1*np.clip(t/.3,0,1))
+    if ins=='lead': return sweep(osc('sq',f,n,.007,5.6)*.8+osc('saw',f,n,.007,5.6,.004)*.35,6500,3300,.16)*.40*E(.008,.4,.6)
+    if ins=='bell': return (np.sin(2*np.pi*f*t+1.9*np.exp(-t*5)*np.sin(2*np.pi*3.5*f*t))*np.exp(-t*2.7)+.25*np.sin(2*np.pi*f*2.003*t)*np.exp(-t*4.5)+.08*np.sin(2*np.pi*f*5.4*t)*np.exp(-t*11))*.42*np.clip((dur+rel-t)/rel,0,1)
+    if ins=='ep': return (np.sin(2*np.pi*f*t+1.2*np.exp(-t*3)*np.sin(2*np.pi*f*t))+.18*np.sin(2*np.pi*f*7*t)*np.exp(-t*16))*.38*E(.003,1.1,.3)*(1+.10*np.sin(2*np.pi*4.2*t))
+    if ins=='bass': y=osc('tri',f,n)*.85+osc('saw',f,n)*.30+np.sin(2*np.pi*f*t)*.25; return np.tanh(sweep(y,2200,650,.09)*1.25)*.86*E(.004,.35,.62)
+    if ins=='tamb':                                         # a double course of steel strings, plectrum first
+        y=np.zeros(n)
+        for d,g,o in((1,1,0),(1.0028,.8,.011)):
+            q=np.clip(t-o,0,None); on=t>=o
+            for k in range(1,min(18,int(SR*.45/f))): y+=on*g*np.sin(np.pi*k*.17)*np.sin(2*np.pi*k*f*d*q*(1+.00025*k*k))*np.exp(-q*(2.4+1.25*k))/k**.65
+        return (y*.62+hp(br,3000)*np.exp(-t*260)*.09)*np.clip((dur+rel-t)/rel,0,1)*np.clip(t/.0015,0,1)
+    if ins=='str': return sweep(sum(osc('saw',f,n,.0035,4.4+.3*k,d) for k,d in enumerate((-.0075,-.003,.0015,.0068))),900,2500,.30)*.125*E(.16,2.5,.88)
+    if ins=='brass': return sweep(osc('saw',f,n,.004)+osc('saw',f,n,.004,5,.005)*.6,4200,1900,.14)*.40*E(.028,.22,.6)
+    if ins=='organ': return (osc('sq',f,n,.003,6.2)*.17+np.sin(2*np.pi*2*f*t)*.16+np.sin(2*np.pi*.5*f*t)*.24+np.sin(2*np.pi*3*f*t)*.07)*E(.02,3,.92)
 def drum(k):
-    if k=='k': n=int(.22*SR);t=np.arange(n)/SR; return np.sin(2*np.pi*(48*t+32*(1-np.exp(-t*28))/28*4))*np.exp(-t*16)*.95
-    if k=='s': n=int(.2*SR);t=np.arange(n)/SR; return (rng.normal(0,1,n)*np.exp(-t*21)*.4+np.sin(2*np.pi*185*t)*np.exp(-t*26)*.45)
-    if k=='h': n=int(.05*SR);t=np.arange(n)/SR; x=rng.normal(0,1,n); return np.diff(x,prepend=0)*np.exp(-t*85)*.2
-    if k=='o': n=int(.2*SR);t=np.arange(n)/SR; x=rng.normal(0,1,n); return np.diff(x,prepend=0)*np.exp(-t*17)*.16
-    if k=='d': n=int(.3*SR);t=np.arange(n)/SR; return np.sin(2*np.pi*(82*t+26*(1-np.exp(-t*20))/20*2))*np.exp(-t*11)*.9       # tapan, low
-    if k=='t': n=int(.09*SR);t=np.arange(n)/SR; return np.sin(2*np.pi*400*t)*np.exp(-t*45)*.35+rng.normal(0,1,n)*np.exp(-t*60)*.16  # tapan, stick
+    t=np.arange(int(.45*SR))/SR; x=rng.normal(0,1,len(t)); z=np.clip((.45-t)/.05,0,1)
+    if k=='k': return (np.tanh(1.5*np.sin(2*np.pi*(47*t+4.6*(1-np.exp(-t*30)))))*np.exp(-t*13)*.85+hp(x,2500)*np.exp(-t*420)*.13)*z
+    if k=='s': return (hp(x,1400)*np.exp(-t*19)*.30+np.sin(2*np.pi*(182*t+.6*(1-np.exp(-t*60))))*np.exp(-t*24)*.48+lp(x,900)*np.exp(-t*40)*.25)*z
+    if k=='h': return hp(x,7000)*np.exp(-t*95)*.13*z
+    if k=='o': return hp(x,6000)*np.exp(-t*15)*.10*z
+    if k=='d': return (np.sin(2*np.pi*(80*t+2.4*(1-np.exp(-t*22))))*np.exp(-t*10)*.9+lp(x,500)*np.exp(-t*60)*.4)*z       # tapan, low
+    if k=='t': return (np.sin(2*np.pi*395*t)*np.exp(-t*44)*.32+hp(x,2200)*np.exp(-t*75)*.16)*z                       # tapan, stick
+def room(sec):
+    """stereo impulse of a hall: early reflections, then a tail that darkens"""
+    r=np.random.default_rng(7); n=int(sec*2.2*SR); t=np.arange(n)/SR; out=[]
+    for c in(0,1):
+        x=r.normal(0,1,n); y=(lp(x,5200)*np.exp(-t*9/sec)+lp(x,1700)*np.exp(-t*5.2/sec))*np.clip(t/.03,0,1)
+        for d in r.uniform(.008,.07,9): y[int(d*SR)]+=r.choice([-1,1])*r.uniform(8,20)
+        y=hp(y,180); out.append(y/np.sqrt((y**2).sum()))
+    return np.stack(out)
+def lp3(l):
+    e=(l**2).mean(0); n=int(.35*SR); k=np.ones(n)/n; N=len(e); return np.fft.irfft(np.fft.rfft(e)*np.fft.rfft(np.roll(np.pad(k,(0,N-n)),-n//2)),N)
 class Song:
     def __init__(s,bpm,beats): s.b=60/bpm; s.L=int(round(beats*s.b*SR)); s.buf=np.zeros((2,s.L+4*SR))
     def add(s,y,t,g=1,pan=0):
-        i=int(t*s.b*SR); y=y[:s.buf.shape[1]-i]; s.buf[0,i:i+len(y)]+=y*g*np.cos((pan+1)*np.pi/4)*1.2; s.buf[1,i:i+len(y)]+=y*g*np.sin((pan+1)*np.pi/4)*1.2
+        i=max(0,int(t*s.b*SR+rng.normal(0,.0028)*SR)) if t>0 else 0; g=g*rng.uniform(.9,1.06); y=y[:s.buf.shape[1]-i]; s.buf[0,i:i+len(y)]+=y*g*np.cos((pan+1)*np.pi/4)*1.2; s.buf[1,i:i+len(y)]+=y*g*np.sin((pan+1)*np.pi/4)*1.2
     def line(s,ins,seq,t0,g=1,pan=0,tr=0,gate=.92,scale=1,harm=None):
         t=t0
         for tok in seq.split():
@@ -54,14 +82,19 @@ class Song:
             for i,c in enumerate(pat):
                 for ch in c if isinstance(c,(list,tuple)) else [c]:
                     if ch!='.': s.add(drum(ch),t0+(r*len(pat)+i)*step,g*(1 if i%4==0 else .85),{'h':.3,'o':.3,'t':-.25}.get(ch,0))
-    def save(s,name,echo=.27,fb=.3,wet=.2):
+    def save(s,name,echo=.27,fb=.3,wet=.2,hall=1.3,level=.175,bright=6.5):
         d=int(echo*SR); x=s.buf; w=np.zeros_like(x); src=np.stack([lp(x[0],3400),lp(x[1],3400)])
         for k in range(1,6):
             a=np.roll(src if k%2 else src[::-1],d*k,axis=1); a[:,:d*k]=0; w+=a*fb**(k-1)
-        x=x+w*wet; loop=x[:,:s.L].copy(); tail=x[:,s.L:]; loop[:,:tail.shape[1]]+=tail
-        loop=np.tanh(loop/np.percentile(np.abs(loop),99.7)*.85)*.8
+        ir=room(hall); N=x.shape[1]+ir.shape[1]; send=np.stack([hp(x[0],160),hp(x[1],160)])
+        rv=np.stack([np.fft.irfft(np.fft.rfft(send[c]*.8+send[1-c]*.2,N)*np.fft.rfft(ir[c],N),N) for c in(0,1)]); full=np.zeros((2,N)); full[:,:x.shape[1]]=x+w*wet*.8; full+=rv*(.30+wet*.9)
+        loop=np.zeros((2,s.L))
+        for a in range(0,N,s.L): q=full[:,a:a+s.L]; loop[:,:q.shape[1]]+=q                                                   # everything that rings on wraps to the start
+        f=np.fft.rfftfreq(s.L,1/SR); eq=10**((-4*np.exp(-(np.log2(np.maximum(f,1)/110)/1.1)**2)+bright/(1+(2600/np.maximum(f,1))**2)+2*np.exp(-(np.log2(np.maximum(f,1)/1800)/.9)**2))/20)*(f>28); loop=np.fft.irfft(np.fft.rfft(loop,axis=1)*eq,s.L,axis=1)   # mastering: less boom, more air
+        lv=np.sqrt(np.maximum(1e-9,lp3(loop))); loop=loop*np.clip((np.median(lv)/lv)**.28,.6,1.6)                              # gentle levelling
+        loop=loop/np.sqrt((loop**2).mean())*level; loop=np.tanh(loop)*.93
         p=SR//4; full=np.concatenate([loop[:,-p:],loop,loop[:,:p]],1); raw=(full.T*32767).astype('<i2').tobytes()
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','2','-i','-','-b:a','128k',f'{OUT}/{name}.mp3'],input=raw,check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','2','-i','-','-b:a','144k',f'{OUT}/{name}.mp3'],input=raw,check=True)
         print(name,round(s.L/SR,2),'s peak',round(float(np.abs(loop).max()),2),'rms',round(float(np.sqrt((loop**2).mean())),3)); return s.L/SR
 CH={'E':'E3 G#3 B3','Dm':'D3 F3 A3','Gm':'G3 Bb3 D4','A7':'A3 C#4 E4 G4','Bb':'Bb3 D4 F4','F':'F3 A3 C4','C':'C4 E4 G4','Eo':'E3 G3 Bb3 D4','G':'G3 B3 D4','Em':'E3 G3 B3','Am':'A3 C4 E4','D':'D3 F#3 A3','D7':'D3 F#3 A3 C4','Bm':'B3 D4 F#4','Cm':'C4 Eb4 G4','Eb':'Eb3 G3 Bb3'}
 def third(scale):
@@ -131,7 +164,7 @@ for i,(m,c,ins,g) in enumerate(((None,k1,None,0),(A3,k1,'tamb',.75),(A3,k1,'harm
 meta['sedam-osmina']=s.save('sedam-osmina',echo=.36,wet=.24)
 # --- 4. Epilogue: the title tune, slowed to a hymn
 s=Song(60,16*4); back(s,cA,0,4,'slow'); s.line('bell',A,0,.5,0); back(s,cB,32,4,'slow'); s.line('str',B,32,1.3,0); s.line('bell',B,32,.25,.2)
-meta['epilog']=s.save('epilog',echo=.5,fb=.45,wet=.35)
+meta['epilog']=s.save('epilog',echo=.5,fb=.45,wet=.35,hall=2.4,level=.14,bright=4)
 # --- 5. Novi val (map, 1980-86) : new-wave eighths, chorus guitar, E minor
 CH.update({'B7':'B3 D#4 F#4 A4'}); TE=third(['E','F#','G','A','B','C','D'])
 A5="E5:1 E5:.5 G5:.5 F#5:1 D5:1 | E5:1.5 B4:.5 B4:2 | C5:1 C5:.5 E5:.5 D5:1 B4:1 | A4:1.5 B4:.5 A4:2 | E5:1 E5:.5 G5:.5 F#5:1 D5:1 | G5:1.5 A5:.5 B5:2 | C6:1 B5:.5 A5:.5 G5:1 F#5:1 | F#5:1.5 E5:.5 E5:2"
@@ -182,5 +215,5 @@ for i in range(2):
     for k,c in enumerate(c8):
         ns=[midi(x) for x in CH[c].split()]; [s.add(note('str',m-(12 if m>57 else 0),4*s.b),i*32+k*4,.3,(-.3,0,.3)[j%3]) for j,m in enumerate(ns[:2 if i==0 else 3])]
     s.line('bell',A8,i*32,.36,.1)
-meta['podrum']=s.save('podrum',echo=.55,fb=.5,wet=.42)
+meta['podrum']=s.save('podrum',echo=.55,fb=.5,wet=.42,hall=3.0,level=.085,bright=2)
 json.dump(meta,open(os.path.join(OUT,'loops.json'),'w'))

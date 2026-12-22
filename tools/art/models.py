@@ -27,13 +27,28 @@ def flag(x,y,z,h=1.2,s=1,rz=0,colors=('#1d4fa0','#f1efe9','#c4231f'),st=True):
             mesh(v,f,mat(c,noise=0))
         if st=='v': st=False
         if st: star(.3*s,-.05*s,-fh*1.5,.13*s,.02,mat(RED,noise=0)); star(.3*s,-.045*s,-fh*1.5,.16*s,.01,mat('#f2c230',noise=0))
-def person(x,y,z=0,s=1,top='#4b5a7a',leg='#2e2f38',hair='#3a2a1c',rz=0,arm=0,skin='#d9a57c'):
+KINDS=['plain','plain','coat','skirt','plain','cap','scarf']; INDOOR=['plain','plain','skirt','coat','plain']; NOW=[KINDS]
+def person(x,y,z=0,s=1,top='#4b5a7a',leg='#2e2f38',hair='#3a2a1c',rz=0,arm=0,skin='#d9a57c',kind=None):
+    """A small carved-toy figure: shoes, trousers or skirt, jacket with collar, neck, face, hair or cap. kind: None (varies), plain, skirt, coat, cap, scarf"""
+    q=random.Random(f'{x:.3f}{y:.3f}{top}'); plain=top==leg or leg in('#4d5236','#26324a','#1d2436','#2b5488'); kind=kind or ('plain' if plain else q.choice(NOW[0]))
+    skin=q.choice([skin,skin,'#cf9669','#e2b48e']) if skin=='#d9a57c' else skin; tm=mat(top,.9,noise=.05); lm=mat(leg,.9,noise=0); hm=mat(hair,.75,noise=0); sm=mat(skin,.65,noise=0); shoe=mat('#1d1a19',.45,noise=0); step=0 if arm else q.uniform(-.018,.018)
     with at(x,y,z,rz,s):
-        box(-.035,0,0,.05,.06,.2,leg); box(.035,0,0,.05,.06,.2,leg); box(0,0,.2,.16,.09,.2,top,bev=.02)
-        ball(0,0,.47,.06,skin,sub=2); ball(0,.012,.49,.058,hair,sub=2)
+        if kind=='skirt':
+            for d in(-1,1): cyl(d*.032,0,0,.02,.13,sm,n=8); ball(d*.032,-.014,.012,.026,shoe,sy=1.5,sz=.6,sub=1)
+            cyl(0,0,.1,.088,.14,lm,.058,n=12)
+        else:
+            for d in(-1,1): cyl(d*.036,d*step,0,.030,.22,lm,.036,n=8); ball(d*.036,d*step-.014,.014,.032,shoe,sy=1.5,sz=.6,sub=1)
+        lo=.12 if kind=='coat' else .19
+        o=box(0,0,lo,.158,.098,.41-lo,tm,bev=.028); ball(0,0,.385,.076,tm,sx=1.05,sy=.7,sz=.55,sub=2)
+        cyl(0,0,.40,.026,.05,sm,n=8); ball(0,0,.487,.056,sm,sz=1.12,sub=2); ball(0,-.055,.478,.011,sm,sub=1)      # neck, head, nose
+        if kind=='cap': cyl(0,.004,.512,.060,.034,mat('#2b2d33' if q.random()<.6 else '#5d5242',.9,noise=0),.054,n=12); box(0,-.055,.512,.07,.05,.010,mat('#1f2024',.6,noise=0))
+        elif kind=='scarf': ball(0,.012,.494,.064,mat(q.choice(['#d9d0bd','#8a3b32','#36424f','#c9a24a']),.95,noise=0),sz=1.1,sub=2)
+        else: ball(0,.016,.503,.059,hm,sz=1.0,sub=2); kind=='skirt' and ball(0,.03,.462,.05,hm,sx=1.1,sz=1.2,sub=1)
+        if not plain and not arm and kind in('plain','coat') and sum(int(top[i:i+2],16) for i in(1,3,5))<270: box(0,-.047,.30,.026,.008,.095,mat('#eee8da',.9,noise=0)); box(0,-.052,.29,.010,.006,.095,mat(q.choice(['#7c2f2a','#26324a','#2b2d33']),.8,noise=0))
         for d in(-1,1):
-            if arm and d==1: bar((d*.09,0,.38),(d*.13,-.02,.6),.022,top)
-            else: bar((d*.09,0,.38),(d*.11,-.01,.2),.022,top)
+            up=arm and d==1
+            p,e,w=((d*.088,0,.375),(d*.125,-.02,.47),(d*.118,-.03,.60)) if up else ((d*.088,0,.375),(d*.108,-.004,.285),(d*.098,-.034,.205))
+            bar(p,e,.025,tm); bar(e,w,.022,tm); ball(*e,.024,tm,sub=1); ball(*w,.022,sm,sub=1)
 def crowd(n,rx,ry,seed=1,arms=.4,cols=('#4b5a7a','#8a3b32','#c9b27c','#5a6b4a','#d8d3c5','#36424f','#a86a2c','#7a5c78'),y0=0,x0=0,s=1):
     r=random.Random(seed); P=[]
     for _ in range(n*30):
@@ -234,11 +249,15 @@ def ruin():
     r=random.Random(2)
     for _ in range(60): box(r.uniform(-1.4,1.4),r.uniform(-1,1),0,r.uniform(.08,.3),r.uniform(.08,.25),r.uniform(.04,.2),r.choice(['#d8ccb0','#b04a2c','#a99c80','#7a4a24']),rz=r.uniform(0,90))
 def tree(x=0,y=0,s=1,c='#4d6e2b',con=False):
-    with at(x,y,0,0,s):
-        cyl(0,0,0,.05,.4,WOOD,n=8)
-        if con:
-            for k in range(3): cyl(0,0,.25+k*.3,.36-k*.09,.45,c,0,n=10)
-        else: ball(0,0,.75,.38,c,sub=2); ball(.18,.1,.6,.25,c,sub=2); ball(-.2,-.08,.62,.26,c,sub=2)
+    q=random.Random(f'{x:.2f}{y:.2f}'); r,g,b=[int(c[i:i+2],16) for i in(1,3,5)]; sh=lambda k:mat('#%02x%02x%02x'%tuple(min(255,int(v*k)) for v in(r,g,b)),.95,noise=.12,scale=9)
+    cyl(x,y,0,.055*s,.5*s,WOOD,.035*s,n=8)
+    if con:                                   # spruce: overlapping skirts, slightly turned and uneven
+        for k in range(6): cyl(x+q.uniform(-.012,.012)*s,y+q.uniform(-.012,.012)*s,(.18+k*.2)*s,(.36-k*.052)*s,.30*s,sh(.82+.07*k),.03*s if k<5 else 0,n=9,smooth=False)
+        return
+    for k in range(15):                       # crown of leaf clumps, light on top
+        a=k*2.4; h=(k+.5)/15; d=.27*math.sqrt(max(.02,1-(2*h-1)**2)); o=ball(x+d*math.cos(a)*s,y+d*math.sin(a)*s,(.58+h*.5)*s,q.uniform(.15,.2)*s,sh(.74+.42*h+q.uniform(-.06,.06)),sub=2)
+        for p in o.data.polygons: p.use_smooth=False
+
 def relay():
     person(0,0,0,2.4,'#f3f1ea','#2b4f91',arm=1,rz=-20); bar((.3,-.1,1.42),(.34,-.13,1.85),.05,mat(GOLD,.2,.8,noise=0)); star(.35,-.13,1.98,.13,.04,mat(RED,noise=0))
 def dam():
