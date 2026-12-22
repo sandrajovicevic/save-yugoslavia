@@ -26,8 +26,9 @@ const saved = () => { try { const x = JSON.parse(store.get('sy-save')); return x
 
 // ---------- effects as readable chips. good: +1 when a rise is welcome, -1 when it is not, 0 neutral
 const GOOD = { standard: 1, debt: -1, unity: 1, jna: 1, legit: 1, east: 1, west: 1, prep: 1, open: 1, grudge: -1, trust: 1, tension: -1, dev: 1, infl: -1, fear: -1, arms: -1, deal: 1, truth: 1, war: -1, dead: -1, fled: -1, danger: -1 };
+const whose = u => u === 'all' ? tr('everyone') : UNIT[u].name[L], label = d => d.k === 'unity' ? unityName() : tr(d.u ? 's_' + d.k : d.k === 'prep' && two() ? 'prep2' : d.k);
 function chip(d) {
-  const good = d.x * GOOD[d.k] > 0, who = d.u ? (d.u === 'all' ? tr('everyone') : UNIT[d.u].name[L]) + ': ' : '', latent = ['prep', 'open', 'grudge', 'fear', 'arms', 'deal', 'truth', 'war'].includes(d.k), name = d.k === 'unity' ? unityName() : tr(d.u ? 's_' + d.k : d.k === 'prep' && two() ? 'prep2' : d.k);
+  const good = d.x * GOOD[d.k] > 0, who = d.u ? whose(d.u) + ': ' : '', latent = ['prep', 'open', 'grudge', 'fear', 'arms', 'deal', 'truth', 'war'].includes(d.k), name = label(d);
   const v = d.k === 'dead' || d.k === 'fled' ? (d.x > 0 ? '+' : '−') + people(Math.abs(d.x)) : latent ? (d.x > 0 ? '▲' : '▼') : d.k === 'debt' ? `${d.x > 0 ? '+' : '−'}${num(Math.abs(d.x))}` : `${d.x > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(d.x)))}${d.k === 'infl' ? ' %' : ''}`;
   return `<li class="${good ? 'up' : 'down'}">${esc(who)}${esc(who ? name : name)} <b>${v}</b></li>`;
 }
@@ -53,7 +54,7 @@ const history = e => `<p>${rich(e.real[L])}</p>${e.note ? `<p class="note">${ric
 
 // ---------- title
 function title() {
-  document.body.className = 'at-title'; closeModal(); closeOver(); s = null; const sv = saved(); A.wear(0); A.play('plavi-voz'); A.place('train');
+  document.body.className = 'at-title'; closeModal(); closeOver(); s = null; draft = false; const sv = saved(); A.wear(0); A.play('plavi-voz'); A.place('train');
   $('#title').innerHTML = `<img class="tscene" src="assets/scenes/title.webp" alt=""><div class="tbox"><h1>${L ? '<span>Spasi</span> <span>Jugoslaviju</span>' : '<span>Save</span> <span>Yugoslavia</span>'}</h1><p>${tr('sub')}</p>
     <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${sv.over ? ({ 2: '1988', 3: '2000' }[sv.ch] || '1980') : date(sv.turn)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play80s')}</small></button>
     <div class="row"><div class="seg" role="group" aria-label="Language / Jezik"><button data-lang="0" aria-pressed="${!L}">English</button><button data-lang="1" aria-pressed="${!!L}">Srpskohrvatski</button></div></div>
@@ -70,7 +71,7 @@ function start(state) {
 function intro() {
   modal(`${scene('office')}<div class="body"><p class="kick">${date(0)}</p><h2 tabindex="-1">${tr('i_title')}</h2><p>${tr('i_text')}</p><p class="lead">${tr('i_goal')}</p><ol class="how"><li>${tr('i_1')}</li><li>${tr('i_2')}</li><li>${tr('i_3')}</li></ol><p class="fine">${tr('drama')}</p><div class="end"><button class="btn red" data-do="begin">${tr('begin')}</button></div></div>`);
 }
-let pick88 = false;
+let pick88 = false, draft = false;   // draft: a made-up past waiting for a character; not worth saving yet
 function choosePerson() {   // who carries on after May 1980
   A.play('epilog'); A.place(null); modal(`${scene('eight')}<div class="body"><p class="kick">${pick88 ? 1988 : 1980}</p><h2 tabindex="-1">${tr('c_title')}</h2><p>${tr(pick88 ? 'c_text88' : 'c_text')}</p><div class="opts">${Object.entries(CHAR).map(([k, c]) => `<button class="opt person" data-person="${k}"><span class="ot">${esc(c.name)}<small>${c.years ? c.years : ''} <span class="stamp ${c.real ? 'documented' : 'counterfactual'}">${tr(c.real ? 'c_real' : 'c_fake')}</span></small></span><span class="od"><b>${esc(c.role[L])}</b></span><span class="od">${esc(c.who[L])}</span><span class="od up">+ ${esc(c.plus[L])}</span><span class="od down">− ${esc(c.minus[L])}</span></button>`).join('')}</div><div class="end"><button class="btn" data-do="menu">${tr('menu')}</button></div></div>`);
 }
@@ -172,7 +173,7 @@ function dangerBox() {   // the meter opened up: what pushes towards war, what h
   const [u, z] = where(), ps = Object.entries(z.parts).filter(p => Math.abs(p[1]) > .25).sort((a, b) => b[1] - a[1]), wars = Object.keys(s.war);
   return `<div class="dz"><h3>${tr('danger')}: ${esc(UNIT[u].name[L])} <b>${num(z.v)}</b></h3><span class="bar"><i style="width:${z.v * 10}%"></i><u style="left:${E.WARLINE * 10}%"></u></span><ul>${ps.map(([k, x]) => `<li class="${x > 0 ? 'down' : 'up'}">${x > 0 ? '▲'.repeat(Math.min(3, Math.ceil(x / 1.5))) : '▼'.repeat(Math.min(3, Math.ceil(-x / 1.5)))} ${esc(k === 'exit' && x < 0 ? tr('exitok') : k === 'legit' && x < 0 ? tr('legitok') : k === 'army' && x < 0 ? tr('armyok') : k === 'tension' && x < 0 ? tr('calmok') : DANGER[k][L])}</li>`).join('')}</ul><p class="od">${tr('dangerd')}</p>${wars.length ? `<p class="stat war">${tr('st_war')}: <b>${wars.map(w => esc(UNIT[w].name[L])).join(', ')}</b></p>` : ''}</div>`;
 }
-function after(d, unit) { if (!d) return A.sfx('bad'); A.sfx('good'); save(); draw(d); const own = d.filter(x => unit && x.u === unit && x.k !== 'dev'); own.forEach((x, i) => setTimeout(() => map.float(unit, `${tr('s_' + x.k)} ${x.x > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(x.x)))}`, x.x * GOOD[x.k] > 0, i), i * 120)); say(d.slice(0, 6).map(x => `${x.u && x.u !== unit ? UNIT[x.u]?.name[L] + ': ' : ''}${x.k === 'unity' ? unityName() : tr(x.u ? 's_' + x.k : x.k)} ${x.x > 0 ? '▲' : '▼'}`).join('   ')); }
+function after(d, unit) { if (!d) return A.sfx('bad'); A.sfx('good'); save(); draw(d); const own = d.filter(x => unit && x.u === unit && x.k !== 'dev'); own.forEach((x, i) => setTimeout(() => map.float(unit, `${tr('s_' + x.k)} ${x.x > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(x.x)))}`, x.x * GOOD[x.k] > 0, i), i * 120)); say(d.slice(0, 6).map(x => `${x.u && x.u !== unit ? whose(x.u) + ': ' : ''}${label(x)} ${x.x > 0 ? '▲' : '▼'}`).join('   ')); }
 function doAct(a) {
   const u = sel, d = E.act(s, a, u); if (d && a === 'invest') { const n = s.flags['inv_' + u] = (s.flags['inv_' + u] || 0) + 1, U = UNIT[u]; if (n <= U.sites.length) s.map.push({ spr: U.build[n - 1], at: U.sites[n - 1], until: 999 }); }
   after(d, u);
@@ -185,7 +186,7 @@ function closeModal() { animate(null); $('#modal').hidden = true; $('#modal').in
 function closeOver() { $('#over').hidden = true; $('#over').innerHTML = ''; back?.focus?.(); back = null; }
 let at = 'events';
 function archive(t = at) {
-  at = t; const seen = s ? s.done : JSON.parse(store.get('sy-seen') || '[]'), o = $('#over'); if (o.hidden) back = document.activeElement; let h;
+  at = t; const seen = s ? s.done : [...new Set([...JSON.parse(store.get('sy-seen') || '[]'), ...saved()?.done || []])], o = $('#over'); if (o.hidden) back = document.activeElement; let h;
   if (t === 'events') h = `<p>${tr('a_status')}</p>` + ALL.map(e => seen.includes(e.id) ? `<details><summary><span class="stamp ${e.st}">${tr(e.st)}</span> ${esc(plain(e.title[L]).replace('{u}', ''))}<small>${e.date ? esc(e.date[L]) : ''}</small></summary>${history(e)}</details>` : '').join('') + (seen.length < ALL.length ? `<p class="fine">${ALL.length - seen.filter(i => BY[i]).length} × ${tr('locked')}</p>` : '');
   else if (t === 'terms') h = `<dl>${Object.values(GLOSSARY).map(g => `<dt>${esc(g[L])}</dt><dd>${esc(g[2 + L])}</dd>`).join('')}</dl>`;
   else h = `<p>${tr('a_method')}</p><p>${tr('drama')}</p><p>${tr('a_lang')}</p><h3>${tr('a_books')}</h3><ul>${BOOKS.map(b => `<li>${esc(b)}</li>`).join('')}</ul><h3>${tr('sources')}</h3><ul class="srcs">${Object.values(SOURCES).filter(x => x[0] === 'c').map(x => `<li><a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`).join('')}</ul><p class="fine">${tr('a_credits')}</p>`;
@@ -201,15 +202,15 @@ async function copyText(btn, t) {
 }
 function insets() { if (!map) return; const w = innerWidth, hud = $('#hud').offsetHeight; document.documentElement.style.setProperty('--hud', hud + 'px'); map.inset = w >= 900 ? { t: hud, r: 348, b: 56, l: 0 } : { t: hud, r: 0, b: 110, l: 0 }; if (!map.moved) map.home(); }
 const keep = () => { const o = s || saved(); if (o) store.set('sy-seen', JSON.stringify([...new Set([...JSON.parse(store.get('sy-seen') || '[]'), ...o.done])])); };
-function prepare() { keep(); s = E.historical((Math.random() * 1e9) | 0, ALL); s.lang = L ? 'sh' : 'en'; if (!pick88) save(); document.body.className = 'in-game'; $('#title').innerHTML = ''; sel = null; tab = 'fed'; map && (map.moved = false); draw(); insets(); choosePerson(); }
+function prepare() { keep(); s = E.historical((Math.random() * 1e9) | 0, ALL); s.lang = L ? 'sh' : 'en'; draft = true; document.body.className = 'in-game'; $('#title').innerHTML = ''; sel = null; tab = 'fed'; map && (map.moved = false); draw(); insets(); choosePerson(); }
 const DO = {
-  new() { keep(); start(E.newGame((Math.random() * 1e9) | 0, L ? 'sh' : 'en')); }, cont() { const x = saved(); x ? start(x) : title(); }, person() { pick88 = false; choosePerson(); }, on88() { E.startThird(s); save(); closeModal(); start(s); }, from88() { pick88 = true; prepare(); }, begin3() { s.flags.intro3 = 1; closeModal(); beginTurn(1); }, begin2() { s.flags.intro2 = 1; closeModal(); beginTurn(1); }, from80() { pick88 = false; prepare(); }, begin() { s.flags.intro = 1; closeModal(); beginTurn(1); }, after() { nextEvent(); }, epi: epilogue, menu() { save(); title(); }, archive: () => archive(), closeover: closeOver,
+  new() { keep(); start(E.newGame((Math.random() * 1e9) | 0, L ? 'sh' : 'en')); }, cont() { const x = saved(); x ? start(x) : title(); }, person() { pick88 = false; choosePerson(); }, on88() { E.startThird(s); save(); closeModal(); start(s); }, from88() { pick88 = true; prepare(); }, begin3() { s.flags.intro3 = 1; closeModal(); beginTurn(1); }, begin2() { s.flags.intro2 = 1; closeModal(); beginTurn(1); }, from80() { pick88 = false; prepare(); }, begin() { s.flags.intro = 1; closeModal(); beginTurn(1); }, after() { nextEvent(); }, epi: epilogue, menu() { if (!draft) save(); title(); }, archive: () => archive(), closeover: closeOver,
   mute() { A.cycle(); s && document.body.classList.contains('in-game') ? draw() : title(); }, copy, sheet() { sheet = !sheet; document.body.classList.toggle('sheet', sheet); },
 };
 document.addEventListener('click', e => {
   A.unlock(); const b = e.target.closest('button'); if (!e.target.closest('#gloss')) $('#gloss').hidden = true; if (!b) { if (e.target.id === 'over') closeOver(); return; } const d = b.dataset;
   if (d.gl) return gloss(d.gl, b); if (b.id === 'next') return endTurn(); if (!d.opt && !d.act) A.sfx('click');
-  if (d.lang) { setLang(+d.lang); title(); } else if (d.do) DO[d.do]?.(b); else if (d.opt) pick(+d.opt); else if (d.person) { if (pick88) { s = E.startThird(E.historical2(s.seed, ALL, d.person)); s.lang = L ? 'sh' : 'en'; } else E.startSecond(s, d.person); pick88 = false; save(); closeModal(); start(s); } else if (d.tab) { tab = d.tab; sheet = true; draw(); } else if (d.mode) { mode = d.mode; draw(); } else if (d.unit) choose(d.unit); else if (d.act) doAct(d.act); else if (d.fed) after(E.fed(s, d.fed)); else if (d.line) doLine(d.line); else if (d.arch) archive(d.arch);
+  if (d.lang) { setLang(+d.lang); title(); } else if (d.do) DO[d.do]?.(b); else if (d.opt) pick(+d.opt); else if (d.person) { if (pick88) { s = E.startThird(E.historical2(s.seed, ALL, d.person)); s.lang = L ? 'sh' : 'en'; } else E.startSecond(s, d.person); pick88 = draft = false; save(); closeModal(); start(s); } else if (d.tab) { tab = d.tab; sheet = true; draw(); } else if (d.mode) { mode = d.mode; draw(); } else if (d.unit) choose(d.unit); else if (d.act) doAct(d.act); else if (d.fed) after(E.fed(s, d.fed)); else if (d.line) doLine(d.line); else if (d.arch) archive(d.arch);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('#gloss').hidden) $('#gloss').hidden = true; else if (!$('#over').hidden) closeOver(); else if (sheet) DO.sheet(); return; }

@@ -74,3 +74,4 @@ details{border-top:1px solid #cdb98a;border-bottom:1px solid #cdb98a;padding:4px
 .modal .solemn .opt{filter:saturate(.55)}
 .count{width:100%;border-collapse:collapse;margin:14px 0}.count th,.count td{padding:7px 10px;border-bottom:1px solid #0003;text-align:left;font-variant-numeric:tabular-nums}.count thead th{font-weight:700}
 @media (max-width:899px){.count th,.count td{padding:6px 5px;font-size:15px}.count td:nth-child(2){white-space:nowrap}}
+@media (max-width:389px){.g{font-size:13px;column-gap:3px}.g em{font-size:10px}}@media (max-width:349px){.g{font-size:12px;column-gap:2px}}
