@@ -132,4 +132,33 @@ meta['sedam-osmina']=s.save('sedam-osmina',echo=.36,wet=.24)
 # --- 4. Epilogue: the title tune, slowed to a hymn
 s=Song(60,16*4); back(s,cA,0,4,'slow'); s.line('bell',A,0,.5,0); back(s,cB,32,4,'slow'); s.line('str',B,32,1.3,0); s.line('bell',B,32,.25,.2)
 meta['epilog']=s.save('epilog',echo=.5,fb=.45,wet=.35)
+# --- 5. Novi val (map, 1980-86) : new-wave eighths, chorus guitar, E minor
+CH.update({'B7':'B3 D#4 F#4 A4'}); TE=third(['E','F#','G','A','B','C','D'])
+A5="E5:1 E5:.5 G5:.5 F#5:1 D5:1 | E5:1.5 B4:.5 B4:2 | C5:1 C5:.5 E5:.5 D5:1 B4:1 | A4:1.5 B4:.5 A4:2 | E5:1 E5:.5 G5:.5 F#5:1 D5:1 | G5:1.5 A5:.5 B5:2 | C6:1 B5:.5 A5:.5 G5:1 F#5:1 | F#5:1.5 E5:.5 E5:2"
+B5="B5:1.5 A5:.5 G5:1 D5:1 | A5:1.5 G5:.5 F#5:2 | G5:1 E5:1 C5:1 E5:1 | G5:1 F#5:1 D#5:2 | B5:1.5 A5:.5 G5:1 D5:1 | A5:1 B5:1 C6:1 A5:1 | B5:1 G5:.5 E5:.5 G5:1 E5:1 | F#5:2 D#5:1 B4:1"
+c5=['Em','G','C','D','Em','G','C','B7']; d5=['G','D','C','B7','G','Am','Em','B7']
+def wave(s,ch,t0,g=1,pad=True):
+    for i,c in enumerate(ch):
+        ns=[midi(x) for x in CH[c].split()]; root=ns[0]-12 if ns[0]>=52 else ns[0]; root-=12 if root>45 else 0; T=t0+i*4
+        for k in range(8): s.add(note('bass',root+(12 if k in(3,6) else 0),.42*s.b),T+k*.5,.56*g)
+        for k in range(8): s.add(note('tamb',ns[(0,2,1,2,0,2,1,2)[k]%len(ns)]+12,.45*s.b),T+k*.5,.2*g,.5 if k%2 else -.5)
+        if pad: [s.add(note('str',m+(12 if m<55 else 0),4*s.b),T,.24*g,-.2) for m in ns]
+beat=[('k','h'),'h',('s','h'),'h','k',('k','h'),('s','h'),'o']
+s=Song(144,40*4)
+for i,(m,c,ins,g) in enumerate(((None,c5,None,0),(A5,c5,'lead',.5),(B5,d5,'harm',.66),(A5,c5,'ep',1.1),(B5,d5,'lead',.5))):
+    wave(s,c,i*32,.95,i>0); s.drums(beat,i*32,.5,8,.66)
+    if m: s.line(ins,m,i*32,g,-.05,harm=TE if i in(2,4) else None)
+meta['novi-val']=s.save('novi-val',echo=.208)
+# --- 6. Restrikcije (map, 1987) : the disco of the seventies in minor, slower, with the lights going out
+A6="r:.5 B4:.5 E5:.5 G5:1 F#5:.5 E5:1 | D5:.5 C5:1 B4:2.5 | r:.5 C5:.5 E5:.5 A5:1 G5:.5 E5:1 | F#5:.5 D#5:1 B4:2.5 | r:.5 B4:.5 E5:.5 G5:1 F#5:.5 E5:1 | G5:.5 B5:1 A5:.5 G5:2 | A5:.5 G5:.5 E5:1 F#5:.5 D#5:.5 B4:1 | E5:3 r:1"
+c6=['Em','C','Am','B7','Em','G','Am/B7','Em']
+half=[('k','h'),'.','h','.',('s','h'),'.','h','k']
+s=Song(88,24*4)
+for i,(ins,g) in enumerate(((None,0),('harm',.72),('bell',.42))):
+    back(s,c6,i*32,4,'slow',.7); s.drums(half,i*32,.5,8,.5)
+    for k,c in enumerate(c6):
+        r0=midi(CH[c.split('/')[0]].split()[0]); r0-=12 if r0>=52 else 0; r0-=12 if r0>45 else 0
+        for q in range(4): s.add(note('bass',r0,.6*s.b),i*32+k*4+q,.34)
+    if ins: s.line(ins,A6,i*32,g,0,0,harm=TE if ins=='harm' else None)
+meta['restrikcije']=s.save('restrikcije',echo=.34,fb=.42,wet=.32)
 json.dump(meta,open(os.path.join(OUT,'loops.json'),'w'))

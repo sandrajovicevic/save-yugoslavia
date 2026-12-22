@@ -116,14 +116,76 @@ def army_():
     ground('#7f8a4a',8,7); tank(-1.2,.8); tank(1.6,.4); [person(-3+i*.35,-1.4-j*.4,0,1.1,'#6a7048','#4d5236','#4d5236') for i in range(16) for j in range(3)]; flag(-3,.6,0,2.4,1.5,-45); ftrees(9,5,True,(-3.4,3.4,2.4,3.3)); box(2.8,1.9,0,1.6,1,.9,'#8a8f6a')
 def studio():
     room('#4a3b30','#c98b2e',7,6,2.9); desk(.3,.2,2.8,.9,'#d8c7a0'); person(-.3,.95,.05,1.3,'#7c2f2a'); person(.8,.95,.05,1.3,'#2f3a4a'); box(-.3,-.05,.62,.5,.35,.01,'#f4efdf'); box(.9,-.05,.62,.5,.35,.01,'#f4efdf'); box(-1.9,-1.3,.0,.1,.1,1.0,DARK); box(-1.9,-1.3,1.0,.7,.4,.45,'#5a5f66'); [box(1.4+i*.55,2.86,1.1,.48,.04,.65,random.choice(['#c4231f','#2f6fb0','#e9dfc8'])) for i in range(3)]; box(-1.6,2.86,1.0,1.7,.05,1.1,mat('#2b4668',emit=.6,noise=0)); [box(-2.2+k*.3,-2.0+(k%3)*.1,0,.5,.36,.03,'#f1ead6',rz=k*20) for k in range(6)]
-S={'title':(title,20.5,3.3,1920,1080,'#e2852f'),'assembly':(assembly,9.5,.7,0,0,'#7b1f1c'),'office':(office,8.6,.8,0,0,'#5b2a1c'),'oil':(oil,8.8,.2,0,0,'#e0a13a'),'border':(border,8.8,.4,0,0,'#5f97a8'),'univ':(univ,8.8,.6,0,0,'#d98a3a'),'night':(night,8.8,.4,0,0,'#16243a'),'summit':(summit,9.6,.7,0,0,'#2d5f73'),'railway':(railway,9.6,.2,0,0,'#e8b04a'),'fog':(fog,9,.5,0,0,'#8f9ba1'),'concert':(concert,9.6,.5,0,0,'#c7472e'),'quake':(quake,9.6,.2,0,0,'#a88f6b'),'hospital':(hospital,9.8,1,0,0,'#1b2a45'),'funeral':(funeral,10.4,.3,0,0,'#4d4a4c'),'works':(works,9.8,.9,0,0,'#d6632f'),'loans':(loans,9.6,.9,0,0,'#6f8a5a'),'prison':(prison,9.6,.1,0,0,'#5d6b70'),'kosovo':(kosovo,9.6,.6,0,0,'#d9973f'),'olympic':(olympic,9.6,.7,0,0,'#5fa0c4'),'ship':(ship,9.6,.4,0,0,'#e89a4a'),'kiosks':(kiosks,9.6,.8,0,0,'#d9b04a'),'army':(army_,9.6,.3,0,0,'#8c8a4f'),'studio':(studio,8.8,.7,0,0,'#3f6f70')}
-NIGHT={'night','hospital'}
+def shopq():
+    ground('#a59e8d',8,7); road(-2.7,1.1,8)
+    with at(.9,1.2,0,0,1.55): shop()
+    kiosk('#e0a02c',x=-2.7,y=1.0)
+    r=random.Random(5)
+    for i in range(24): x=2.9-i*.27; person(x,-.62-.10*math.sin(i*.8)-(max(0,-x-1.6)*.35),0,1.2,r.choice(['#4b5a7a','#8a3b32','#c9b27c','#5a6b4a','#d8d3c5','#7a5c78','#36424f']),r.choice(['#2e2f38','#4a4234','#3b4a63']),r.choice(['#3a2a1c','#1f1a16','#8a6234','#b9b2a6']),rz=95); box(x+.02,-.78-.10*math.sin(i*.8)-(max(0,-x-1.6)*.35),.1,.1,.07,.16,r.choice(['#c4231f','#2f6fb0','#e0a02c','#f3f1ea'])) if i%3==0 else None
+    yugo('#f0ead8',0,-1.2,-2.7); fica('#3b7fb5',0,1.9,-2.7); tree(3.4,-1.1,1.3); [box(2.6+.22*k,.0,0,.5,.34,.26*(1+k%2),'#a5773f') for k in range(2)]
+def yugoline():
+    room('#8f8a7c','#c9c2ae',8,7,3.0)
+    for y in(-1.5,.7): box(0,y,0,7.6,1.0,.12,'#5d5f63'); [box(-3.6+k*.6,y,.12,.05,.95,.02,mat('#e8b41c',noise=0)) for k in range(13)]
+    for i,c in enumerate(('#c9372c','#f0ead8','#2f6fb0','#d9a01f')): yugo(c,0,-2.8+i*1.95,-1.5,.13); yugo(['#d9a01f','#2f6fb0','#c9372c','#f0ead8'][i],0,-2.4+i*1.95,.7,.13)
+    for x in(-2.6,0,2.6): bar((x,2.9,2.5),(x,-3,2.5),.05,'#e8b41c'); [ball(x,y,2.42,.09,mat('#fff2cc',emit=9,noise=0),sub=2) for y in(-1.5,.7)]
+    [person(-3.1+i*1.05,-.45+(i%2)*.1,0,1.25,'#2f5f9a','#2b5488',rz=180*(i%2),arm=i%2) for i in range(7)]; [person(-2.3+i*1.6,1.6,0,1.25,'#2f5f9a','#2b5488') for i in range(4)]
+    box(-.6,3.38,1.35,4.6,.05,.75,mat(RED,noise=0)); star(-2.4,3.33,1.72,.26,.04,mat('#f2c230',noise=0)); [box(-1.6+k*.42,3.34,1.6,.26,.02,.26,mat('#f3efe2',noise=0)) for k in range(7)]
+def polje():
+    ground('#8f8a5a',8.5,7); road(-2.9,.9,8.5); box(.7,1.7,0,4.2,1.8,1.7,'#d8cba8'); box(.7,1.7,1.7,4.4,2.0,.14,'#a8956a'); windows(.7,1.7,.25,4.2,1.8,1.3,2,9,lit=.7); box(.7,.6,.95,1.6,.5,.1,'#c9b98f'); [box(x,.42,0,.12,.12,.95,'#c9b98f') for x in(0,1.4)]; box(.7,.79,.05,.8,.04,.8,mat('#ffcf6b',emit=5,noise=0)); flag(-1.2,.6,0,2.2,1.4,-45)
+    crowd(95,3.6,.95,33,.6,y0=-1.5); [person(-1.3+i*.31,.12,0,1.12,'#3b5578','#26324a','#26324a') for i in range(14)]; police_car(-2.9,-2.9,0); person(.7,.55,1.05,1.25,'#2b303a',arm=1,hair='#6f6a63'); ftrees(6,8,False,(-3.9,-2.2,1.4,3.1))
+    for x in(-3.3,3.6): cyl(x,-.5,0,.04,2.4,STEEL); ball(x,-.55,2.4,.1,mat('#ffe2a0',emit=12,noise=0),sub=2)
+def farm():
+    ground('#7f9443',8.5,7.5); road(-2.7,1.2,8.5)
+    for i in range(3): box(.6,2.6-i*1.35,0,5.4,.85,.6,'#e8e2d0'); roof(.6,2.6-i*1.35,.6,1.0,5.6,.35,'#b9bec0',90); windows(.6,2.6-i*1.35,.12,5.4,.85,.35,1,14)
+    for i in range(3): cyl(-3.1,2.5-i*.8,.25,.33,1.5,'#d3d7d8'); cyl(-3.1,2.5-i*.8,1.75,.33,.3,'#b9bec0',.04); [bar((-3.1+a,2.5-i*.8+b,0),(-3.1+a,2.5-i*.8+b,.3),.03,STEEL) for a in(-.2,.2) for b in(-.2,.2)]
+    truck('#c9372c',0,-1.5,-2.7); truck('#2f6fb0',0,1.7,-2.7); r=random.Random(3)
+    for _ in range(70): x,y=r.uniform(-2.2,3.6),r.uniform(-1.75,-1.0); ball(x,y,.09,.085,'#f7f5ee',sx=1.3,sub=2); ball(x-.1,y,.19,.045,'#f7f5ee',sub=1); ball(x-.11,y,.24,.02,RED,sub=1)
+    [person(-2.7+i*.5,-1.5,0,1.15,'#f1efe8','#f1efe8') for i in range(2)]; flag(-3.7,-1.5,0,2.0,1.3,-45); ftrees(5,11,False,(3.3,3.9,-1.6,3.2))
+def court():
+    room('#7d4f2c','#b9ae93',7.6,6.4,3.1); box(.4,2.1,0,4.6,1.1,.22,'#5d3a1e'); desk(.4,1.8,4.0,.55,'#6b3d1e',0,.75)
+    for i in range(5): person(-1.0+i*.7,2.25,.32,1.35,'#25262a',hair=['#77706a','#3a2a1c','#b9b2a6','#1f1a16','#77706a'][i]); box(-1.0+i*.7,2.52,.2,.42,.08,1.0,'#7a2420')
+    star(.4,3.05,2.35,.42,.07,mat(RED,.3,noise=0)); [flag(x,2.7,.2,2.2,1.2,-20) for x in(-2.2,2.9)]
+    for r_ in range(2):
+        box(-1.6,-.2-r_*.62,0,2.7,.24,.3,WOOD); box(-1.6,-.06-r_*.62,.3,2.7,.05,.35,WOOD); [person(-2.7+k*.44,-.2-r_*.62,.12,1.25,['#4b5a7a','#c9b27c','#5a5f66','#7a5c78','#36424f','#8a6a4a'][(k+r_*2)%6],rz=180) for k in range(6)]
+    [bar((-3.1+k*.5,.35,0),(-3.1+k*.5,.35,.6),.03,WOOD) for k in range(7)]; bar((-3.1,.35,.6),(-.1,.35,.6),.04,WOOD); [person(x,.55,0,1.3,'#6a7048' if 0 else '#3b5578','#26324a','#26324a',rz=180) for x in(-3.1,.15)]
+    for r_ in range(3): box(1.9,-.7-r_*.7,0,2.2,.26,.3,'#8a5a30'); [person(1.05+k*.42,-.7-r_*.7,.12,1.25,random.choice(['#8a3b32','#c9b27c','#5a6b4a','#d8d3c5','#36424f']),rz=180) for k in range(5) if (k+r_)%4]
+    desk(2.6,.7,.9,.5); person(2.6,1.0,.05,1.3,'#4a4234')
+def club():
+    room('#3b2a2a','#5a2f3f',7,6,2.7); box(.4,1.7,0,5,2.0,.35,'#25262a')
+    for i,(c,l) in enumerate((('#f3f1ea','#25262a'),('#c4231f','#1f3a6a'),('#25262a','#25262a'),('#e0a02c','#3b4a63'))): person(-1.3+i*1.05,1.35+.2*(i%2),.35,1.45,c,l,'#1f1510',arm=i in(1,3)); box(-1.25+i*1.05,1.2+.2*(i%2),.78,.5,.05,.1,['#c4231f','#f3f1ea','#e0a02c','#2f6fb0'][i],rz=20) if i!=1 else bar((-.25,1.3,.35),(-.25,1.3,1.0),.02,STEEL)
+    for x in(-1.9,2.7): [box(x,2.1,.35+k*.55,.7,.4,.52,'#1c1c20') for k in range(2)]; box(x,1.89,1.3,.5,.01,.06,mat('#f3efe2',noise=0)); [cyl(x-.16+k*.32,1.89,.6,.12,.01,'#3a3a40') for k in range(2)]
+    box(.6,2.55,.35,.9,.6,.45,'#c4231f'); [cyl(.3+k*.35,2.2,.35,.16,.25,'#e9e5da') for k in range(3)]
+    [ball(-2.2+k*.9,2.5,2.35,.1,mat(['#ff5a3c','#58b6ff','#ffd34d','#ff5ab0','#7dff9a','#58b6ff'][k],emit=10,noise=0),sub=2) for k in range(6)]; bar((-2.5,2.5,2.45),(2.8,2.5,2.45),.03,STEEL)
+    crowd(46,3.0,1.1,44,.65,('#25262a','#c4231f','#f3f1ea','#2f6fb0','#7a5c78','#36424f','#e0a02c'),y0=-1.35,s=1.15); star(-2.3,2.9,1.75,.3,.04,mat('#f2c230',noise=0))
+def eight():
+    room('#6b4a2c','#b3a27c',8,6.6,3.2); box(0,-.2,0,5.4,3.4,.03,'#7b1f1c'); box(0,-.2,.5,3.6,1.3,.1,mat('#5a2f18',.25),bev=.03); [box(x,-.2,0,.3,.9,.5,WOOD) for x in(-1.2,1.2)]
+    k=0
+    for y,rz in((.85,0),(-1.25,180)):
+        for i in range(4):
+            x=-1.35+i*.9; box(x,y+(.12 if rz==0 else -.12),0,.5,.5,.42,'#7a2420'); box(x,y+(.36 if rz==0 else -.36),.42,.5,.07,.75,'#7a2420'); box(x,-.2+(.4 if rz==0 else -.4),.6,.34,.24,.01,'#f6f2e4'); cyl(x+.24,-.2+(.42 if rz==0 else -.42),.6,.035,.1,mat('#bcd6de',.1,noise=0))
+            if k!=2: person(x,y+(.05 if rz==0 else -.05),.1,1.3,['#2b303a','#41464f','#5a4a3a','#6d2a2a','#36424f','#4a3b30','#5a5f66','#2f3a4a'][k],hair=['#77706a','#1f1a16','#b9b2a6','#3a2a1c','#77706a','#5a4a3a','#b9b2a6','#2a1c12'][k],rz=rz)
+            k+=1
+    box(0,3.18,1.15,1.35,.06,1.55,GOLD); box(0,3.14,1.22,1.2,.03,1.4,'#3f5a66'); ball(0,3.1,2.12,.2,'#d9a57c',sy=.2); ball(0,3.09,2.26,.2,'#c9c4b8',sy=.2,sz=.5); box(0,3.1,1.3,.62,.03,.62,'#f1efe8',bev=.01)
+    [flag(x,2.9,0,2.5,1.4,-15) for x in(-3.1,1.25)]; box(3.6,-.6,0,.5,2.0,.9,WOOD); cyl(3.55,-.6,.9,.16,.35,'#2f6fb0'); 
+def tv():
+    room('#8a5a34','#c9a86a',6.8,6,2.8); box(-.2,-.6,0,4.0,2.8,.03,'#7b1f1c'); box(-.2,-.6,.01,3.6,2.4,.03,'#c98b2e')
+    box(-.6,2.6,0,3.8,.6,2.3,'#6b3d1e'); [box(-2.1+k*.95,2.28,1.5+.0,.8,.02,.65,random.choice(['#8a5a30','#7a4a24'])) for k in range(4)]; [box(-2.2+k*.13,2.27,1.05,.09,.05,.3,random.choice(['#7c2f2a','#2b4668','#b9965a','#40563b'])) for k in range(9)]; [box(-2.1+k*.95,2.28,.1,.8,.02,.4,'#5a2f18') for k in range(4)]
+    box(.0,2.15,.55,1.05,.55,.78,'#4a2c16',bev=.03); box(-.08,1.86,.63,.78,.02,.6,mat('#bcdcff',emit=3.5,noise=0)); person(-.08,1.9,.66,.75,'#2b303a'); box(.0,2.1,1.33,.8,.5,.01,'#f6f2e4'); 
+    with at(.0,2.1,1.34,-90,.34): box(-.35,0,0,.5,.12,.06,WOOD); prism([(-.3,.06),(.3,.06),(.42,.3),(-.42,.3)],-.1,.1,'#6b3d1e'); bar((0,0,.3),(0,0,.9),.02,WOOD)
+    with at(-.2,-1.1,0,180): 
+        box(0,.0,0,2.7,.85,.4,'#3f6f70',bev=.05); box(0,.38,.3,2.7,.22,.6,'#3f6f70',bev=.05); [box(s*1.35,0,.2,.25,.85,.45,'#335b5c',bev=.04) for s in(-1,1)]; [person(-.85+i*.55,.0,.22,1.35*[1,1,.7,.95][i],['#8a3b32','#4b5a7a','#e0a02c','#c9b27c'][i],hair=['#3a2a1c','#1f1a16','#8a6234','#b9b2a6'][i]) for i in range(4)]
+    box(-.1,.35,.28,1.2,.6,.05,WOOD); [box(-.55+a*.9,.15+b*.4,0,.06,.06,.28,WOOD) for a in(0,1) for b in(0,1)]; cyl(-.3,.35,.33,.05,.12,GOLD); [cyl(.0+k*.17,.3+.1*(k%2),.33,.035,.05,'#f3f1ea') for k in range(3)]
+    box(2.7,.9,0,.55,.55,.6,WOOD); box(2.7,.9,.6,.3,.24,.13,mat(RED,.3,noise=0)); box(3.31,-.9,1.1,.05,1.3,.9,GOLD); box(3.27,-.9,1.17,.05,1.15,.76,'#5f7f6a'); cyl(-2.6,1.6,0,.22,.35,'#b04a2c'); [bar((-2.6,1.6,.3),(-2.6+.5*math.cos(a),1.6+.5*math.sin(a),1.0+.25*(k%2)),.05,'#4d7a2b') for k,a in enumerate((0,1,2.1,3.2,4.2,5.3))]
+S={'title':(title,20.5,3.3,1920,1080,'#e2852f'),'assembly':(assembly,9.5,.7,0,0,'#7b1f1c'),'office':(office,8.6,.8,0,0,'#5b2a1c'),'oil':(oil,8.8,.2,0,0,'#e0a13a'),'border':(border,8.8,.4,0,0,'#5f97a8'),'univ':(univ,8.8,.6,0,0,'#d98a3a'),'night':(night,8.8,.4,0,0,'#16243a'),'summit':(summit,9.6,.7,0,0,'#2d5f73'),'railway':(railway,9.6,.2,0,0,'#e8b04a'),'fog':(fog,9,.5,0,0,'#8f9ba1'),'concert':(concert,9.6,.5,0,0,'#c7472e'),'quake':(quake,9.6,.2,0,0,'#a88f6b'),'hospital':(hospital,9.8,1,0,0,'#1b2a45'),'funeral':(funeral,10.4,.3,0,0,'#4d4a4c'),'works':(works,9.8,.9,0,0,'#d6632f'),'loans':(loans,9.6,.9,0,0,'#6f8a5a'),'prison':(prison,9.6,.1,0,0,'#5d6b70'),'kosovo':(kosovo,9.6,.6,0,0,'#d9973f'),'olympic':(olympic,9.6,.7,0,0,'#5fa0c4'),'ship':(ship,9.6,.4,0,0,'#e89a4a'),'kiosks':(kiosks,9.6,.8,0,0,'#d9b04a'),'army':(army_,9.6,.3,0,0,'#8c8a4f'),'studio':(studio,8.8,.7,0,0,'#3f6f70'),
+'shop':(shopq,9.6,.5,0,0,'#7f9a8a'),'yugo':(yugoline,9.4,.7,0,0,'#c98b2e'),'polje':(polje,9.8,.5,0,0,'#5b3a4a'),'farm':(farm,10,.3,0,0,'#d9a33a'),'court':(court,8.9,.8,0,0,'#4f5d58'),'club':(club,8.4,.7,0,0,'#2f2440'),'eight':(eight,9.2,.8,0,0,'#6d2a24'),'tv':(tv,8.2,.7,0,0,'#2d5560')}
+NIGHT={'night','hospital'}; DIM={'polje','club','tv'}
 for i,(k,(f,w,zc,W,H_,bg)) in enumerate(S.items()):
     if i%pn!=pi or (only and k not in only): continue
     reset(); random.seed(k); f(); W=W or 960; H_=H_ or 640
     if k=='title': s=scene(W,H_,56,True,sun=6,sky=(.75,.55,.55),skyp=.75,sunrot=(62,0,-115),suncol=(1,.72,.42))
     elif k in NIGHT: s=scene(W,H_,48,True,sun=1.1,sky=(.25,.35,.7),skyp=.45,suncol=(.6,.72,1),sunrot=(52,0,-120))
-    elif k in('assembly','office','summit','studio'): s=scene(W,H_,48,True,sun=5,sky=(.95,.85,.7),skyp=1.0,sunrot=(38,0,-60))
+    elif k in DIM: s=scene(W,H_,48,True,sun=4.4 if k!='polje' else 2.6,sky=(.55,.5,.75),skyp=.75,suncol=(1,.7,.5),sunrot=(48,0,-80))
+    elif k in('assembly','office','summit','studio','court','eight','yugo'): s=scene(W,H_,48,True,sun=5,sky=(.95,.85,.7),skyp=1.0,sunrot=(38,0,-60))
     else: s=scene(W,H_,48,True,sky=(.62,.72,.9),skyp=1.0,sun=6.2,sunrot=(52,0,-110))
     if k=='fog': [setattr(o.data,'energy',2) for o in bpy.data.objects if o.type=='LIGHT']
     iso(0,0,zc,w,az=-135,el=30); render(f'{OUT}/{k}.png'); open(f'{OUT}/{k}.txt','w').write(bg)

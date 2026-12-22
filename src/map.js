@@ -1,5 +1,5 @@
 // Isometric map: one pre-rendered terrain picture, an ownership mask, and y-sorted sprites.
-import { UNITS } from './engine.js'; import { UNIT, LANDMARKS } from './content/world.js';
+import { UNITS, when } from './engine.js'; import { UNIT, LANDMARKS } from './content/world.js';
 const ID = ['', 'si', 'hr', 'ba', 'rs', 'me', 'mk', 'ks', 'vo'], BOX = [50, 270, 2820, 1030];
 const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,17 +57,17 @@ export class GameMap {
     for (const l of LANDMARKS) if (s.turn >= (l.from ?? -1) && s.turn < (l.to ?? 99)) { const p = P[l.at], dy = this.lift(l.spr); add(l.spr, p[0] + (l.spr === 'kiosk' ? 70 : 0), p[1] - dy, l.name); }
     for (const e of s.map) if (e.until > s.turn) { const at = UNITS.includes(e.at) ? UNIT[e.at].at : e.at, p = P[at] || P.belgrade, n = seen[at] = (seen[at] || 0) + 1, ox = [58, -66, 20, -30][(n - 1) % 4], oy = [34, 26, 64, -20][(n - 1) % 4]; add(e.spr, p[0] + ox, p[1] + oy - this.lift(e.spr), null, .82); if (e.spr === 'factory') this.puff(p[0] + ox - 28, p[1] + oy - 108); }
     const mv = (path, sp, t, kind, sc) => { const [x, y, dx, dy] = this.along(path, t); add(kind + '_' + this.dir(dx, dy), x, y, null, sc); };
-    mv(s.flags.bar !== undefined ? 'bar' : 'train', 0, T / 62, 'train', .62); for (let i = 0; i < 4; i++) mv(i % 2 ? 'road' : 'road2', 0, T / 75 + i * .47, 'fica', .72);
+    mv(s.flags.bar !== undefined ? 'bar' : 'train', 0, T / 62, 'train', .62); for (let i = 0; i < 4; i++) mv(i % 2 ? 'road' : 'road2', 0, T / 75 + i * .47, s.ch === 2 && i > 1 ? 'yugo' : 'fica', .72);
     { const [x, y, dx] = this.along('ship', T / 95 + .35); add(dx < 0 ? 'galeb_0' : 'galeb_1', x, y, ['School ship Galeb', 'Školski brod Galeb'], .8); }
-    if ((s.turn + 2) % 4 === 1) { const [x, y] = this.along('train', T / 48); add('relay', x, y - 12, ['Relay of Youth', 'Štafeta mladosti'], .7); }
+    const w = when(s.turn); if (w.q === 2 && w.year <= 1987) { const [x, y] = this.along('train', T / 48); add('relay', x, y - 12, ['Relay of Youth', 'Štafeta mladosti'], .7); }
     return L.sort((a, b) => a.key - b.key);
   }
-  lift(k) { return { avala: 62, genex: 66, ljubljana: 32, sutjeska: 18, makedonium: 22, miners: 26, petrovaradin: 18, podgaric: 12, crane: 28, factory: 18, blokovi: 26, bank: 18, silos: 14, kiosk: 6, stage: 10, dubrovnik: 2, svetistefan: 0, starimost: 8 }[k] ?? 4; }
+  lift(k) { return { avala: 62, genex: 66, ljubljana: 32, sutjeska: 18, makedonium: 22, miners: 26, petrovaradin: 18, podgaric: 12, crane: 28, factory: 18, blokovi: 26, bank: 18, silos: 14, kiosk: 6, stage: 10, dubrovnik: 2, svetistefan: 0, starimost: 8, holiday: 16, queue: 8, truck: 8 }[k] ?? 4; }
   puff(x, y) { if (still || this.t - (this.lastPuff?.[x] || 0) < .5) return; (this.lastPuff ||= {})[x] = this.t; this.smoke.push([x, y, this.t]); }
   float(unit, text, good, row = 0) { const c = this.m.places[UNIT[unit].at]; this.fx.push({ x: c[0], y: c[1] - 40 + row * 24 / this.cam.z, text, good, t: this.t }); }
   frame(ms) {
     requestAnimationFrame(t => this.frame(t)); if (document.hidden || !this.state || this.paused) return; if (ms - (this.last || 0) < 30) return; this.last = ms; this.t = ms / 1000;
-    const c = this.c, z = this.cam.z * this.dpr, q = (this.state.turn + 2) % 4; c.setTransform(z, 0, 0, z, this.cv.width / 2 - this.cam.x * z, this.cv.height / 2 - this.cam.y * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
+    const c = this.c, z = this.cam.z * this.dpr, q = when(this.state.turn).q - 1; c.setTransform(z, 0, 0, z, this.cv.width / 2 - this.cam.x * z, this.cv.height / 2 - this.cam.y * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
     c.fillStyle = '#3b1d0e'; c.fillRect(-4000, -4000, 12000, 12000); c.drawImage(this.bg, 0, 0); const tint = ['rgba(226,236,255,.20)', null, 'rgba(255,205,90,.07)', 'rgba(170,80,20,.13)'][q]; if (tint) { c.fillStyle = tint; c.fillRect(0, 0, this.m.w, this.m.h); }
     c.drawImage(this.ov, 0, 0, this.m.w, this.m.h); this.drawn = this.items(); for (const o of this.drawn) c.drawImage(this.sp[o.spr], o.x, o.y, o.w, o.h);
     this.smoke = this.smoke.filter(p => this.t - p[2] < 4); for (const p of this.smoke) { const a = (this.t - p[2]) / 4; c.fillStyle = `rgba(235,230,222,${.5 * (1 - a)})`; c.beginPath(); c.arc(p[0] + a * 30, p[1] - a * 46, 4 + a * 13, 0, 7); c.fill(); }
