@@ -43,10 +43,11 @@ export class GameMap {
   paint() {                                           // territory tint, borders, selection
     if (!this.ids || !this.state) return; const x = this.ov.getContext('2d'), im = x.createImageData(this.mw, this.mh), D = im.data, W = this.mw, I = this.ids, col = [null];
     for (let k = 1; k < 9; k++) { const u = this.state.units[ID[k]]; let c = [0, 0, 0, 0]; if (this.mode !== 'map') { const v = u[this.mode] / 100, g = this.mode === 'tension' ? 1 - v : v; c = this.mode === 'dev' ? [250 - 215 * v, 225 - 130 * v, 150 + 20 * v, 165] : g < .5 ? [196, 40 + g * 280, 30, 160] : [196 - (g - .5) * 300, 180 - (g - .5) * 60, 30 + (g - .5) * 50, 160]; } col.push(c); }
-    const s = ID.indexOf(this.sel);
+    const s = ID.indexOf(this.sel), out = ID.map(k => this.state.units[k]?.out !== undefined), war = ID.map(k => this.state.war?.[k] > 0);
     for (let i = W + 1; i < I.length - W - 1; i++) { const k = I[i]; if (!k) { if (s > 0 && (I[i + 1] === s || I[i - 1] === s || I[i + W] === s || I[i - W] === s)) { D.set([255, 226, 92, 255], i * 4); } continue; }
       const edge = I[i + 1] !== k || I[i - 1] !== k || I[i + W] !== k || I[i - W] !== k; let c = col[k];
-      if (edge) c = k === s ? [255, 226, 92, 255] : [255, 244, 214, 185]; else if (k === s && this.mode === 'map') c = [255, 226, 92, 46]; if (c[3]) { D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = c[3]; } }
+      if (war[k] && this.mode === 'map') c = ((i % W) + (i / W | 0)) % 12 < 4 ? [92, 22, 16, 150] : [70, 34, 26, 70];      // hatched: war
+      if (edge) c = k === s ? [255, 226, 92, 255] : out[k] || [I[i + 1], I[i - 1], I[i + W], I[i - W]].some(n => out[n]) ? [58, 26, 14, 235] : [255, 244, 214, 185]; else if (k === s && this.mode === 'map') c = [255, 226, 92, 46]; if (c[3]) { D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = c[3]; } }
     x.putImageData(im, 0, 0);
   }
   along(name, t) { const { p, a } = this.path[name], L = a[a.length - 1], pp = ((t % 2) + 2) % 2, back = pp > 1, d = (back ? 2 - pp : pp) * L; let i = 1; while (i < a.length - 1 && a[i] < d) i++; const f = (d - a[i - 1]) / (a[i] - a[i - 1] || 1), A = p[i - 1], B = p[i]; let dx = B[0] - A[0], dy = B[1] - A[1]; if (back) { dx = -dx; dy = -dy; } return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, dx, dy]; }
@@ -54,11 +55,12 @@ export class GameMap {
   items() {
     const s = this.state, T = still ? 40 : this.t, L = [], P = this.m.places, seen = {};
     const add = (spr, x, y, name, sc = 1, base) => { const m = this.m.sprites[spr]; if (m) L.push({ spr, x: x - m[2] * sc, y: y - m[3] * sc, w: m[0] * sc, h: m[1] * sc, name, key: base ?? y - m[3] * sc + m[1] * sc }); };
-    for (const l of LANDMARKS) if (s.turn >= (l.from ?? -1) && s.turn < (l.to ?? 99)) { const p = P[l.at], dy = this.lift(l.spr); add(l.spr, p[0] + (l.spr === 'kiosk' ? 70 : 0), p[1] - dy, l.name); }
+    for (const l of LANDMARKS) if (s.turn >= (l.from ?? -1) && s.turn < (l.to ?? 99) && (!l.flag || s.flags[l.flag] !== undefined) && (!l.not || s.flags[l.not] === undefined)) { const p = P[l.at], dy = this.lift(l.spr); add(l.spr, p[0] + (l.spr === 'kiosk' ? 70 : 0), p[1] - dy, l.name); }
     for (const e of s.map) if (e.until > s.turn) { const at = UNITS.includes(e.at) ? UNIT[e.at].at : e.at, p = P[at] || P.belgrade, n = seen[at] = (seen[at] || 0) + 1, ox = [58, -66, 20, -30][(n - 1) % 4], oy = [34, 26, 64, -20][(n - 1) % 4]; add(e.spr, p[0] + ox, p[1] + oy - this.lift(e.spr), null, .82); if (e.spr === 'factory') this.puff(p[0] + ox - 28, p[1] + oy - 108); }
     const mv = (path, sp, t, kind, sc) => { const [x, y, dx, dy] = this.along(path, t); add(kind + '_' + this.dir(dx, dy), x, y, null, sc); };
-    mv(s.flags.bar !== undefined ? 'bar' : 'train', 0, T / 62, 'train', .62); for (let i = 0; i < 4; i++) mv(i % 2 ? 'road' : 'road2', 0, T / 75 + i * .47, s.ch === 2 && i > 1 ? 'yugo' : 'fica', .72);
-    { const [x, y, dx] = this.along('ship', T / 95 + .35); add(dx < 0 ? 'galeb_0' : 'galeb_1', x, y, ['School ship Galeb', 'Školski brod Galeb'], .8); }
+    const fight = Object.keys(s.war || {}).length > 0;                       // no through trains while there is a war
+    if (!fight) mv(s.flags.bar !== undefined ? 'bar' : 'train', 0, T / 62, 'train', .62); for (let i = 0; i < 4; i++) mv(i % 2 ? 'road' : 'road2', 0, T / 75 + i * .47, s.ch >= 2 && i > 1 ? 'yugo' : 'fica', .72);
+    if (s.turn < 58) { const [x, y, dx] = this.along('ship', T / 95 + .35); add(dx < 0 ? 'galeb_0' : 'galeb_1', x, y, ['School ship Galeb', 'Školski brod Galeb'], .8); }
     const w = when(s.turn); if (w.q === 2 && w.year <= 1987) { const [x, y] = this.along('train', T / 48); add('relay', x, y - 12, ['Relay of Youth', 'Štafeta mladosti'], .7); }
     return L.sort((a, b) => a.key - b.key);
   }

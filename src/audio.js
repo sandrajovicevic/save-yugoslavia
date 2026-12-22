@@ -9,6 +9,7 @@ export function unlock() {
 export function setMuted(m) { muted = m; try { localStorage.setItem('sy-muted', m ? '1' : '0'); } catch {} if (bus) bus.gain.setTargetAtTime(m ? 0 : .5, ctx.currentTime, .1); if (!m) unlock(); }
 export async function play(name) {
   want = name; if (!ctx || cur?.name === name) return;
+  if (!name) { if (cur) { const t = ctx.currentTime; cur.g.gain.cancelScheduledValues(t); cur.g.gain.setValueAtTime(cur.g.gain.value, t); cur.g.gain.linearRampToValueAtTime(0, t + 1.6); cur.src.stop(t + 1.7); cur = null; } return; }   // silence, on purpose
   try {
     loops ||= await (await fetch('assets/music/loops.json')).json();
     cache[name] ||= fetch(`assets/music/${name}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).catch(e => { delete cache[name]; throw e; });

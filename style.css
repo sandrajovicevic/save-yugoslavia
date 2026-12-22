@@ -65,3 +65,12 @@ details{border-top:1px solid #cdb98a;border-bottom:1px solid #cdb98a;padding:4px
  .arch{height:100%}.at-title #title{display:flex;flex-direction:column}.tscene{position:static;order:2;width:120vw;height:auto;margin:auto 0 0 -10vw;flex:none}.tbox{padding-bottom:0}.tbox nav{margin:18px 0}.tbox h1{margin-bottom:14px}.tbox>p{font-size:18px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* chapter 3 */
+.g.danger .bar,.dz .bar{position:relative}.g.danger .bar i,.dz .bar i,.stat .bar i{background:#9d2b20}.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#fff3d0;box-shadow:0 0 0 1px #2a1409}
+.g.toll b{grid-column:1/-1;font-size:18px;line-height:1.1}
+.dz{margin:0 0 10px}.dz h3 b{float:right}.dz .bar{display:block;margin:4px 0 8px}.dz ul{list-style:none;margin:0 0 6px;padding:0;font-size:15px;line-height:1.35}.dz li.down{color:#8e2318}.dz li.up{color:#2f5e2c}
+.stat{margin:4px 0 8px}.stat.war b{color:#8e2318}
+.modal .solemn .opt{filter:saturate(.55)}
+.count{width:100%;border-collapse:collapse;margin:14px 0}.count th,.count td{padding:7px 10px;border-bottom:1px solid #0003;text-align:left;font-variant-numeric:tabular-nums}.count thead th{font-weight:700}
+@media (max-width:899px){.count th,.count td{padding:6px 5px;font-size:15px}.count td:nth-child(2){white-space:nowrap}}

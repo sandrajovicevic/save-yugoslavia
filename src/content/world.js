@@ -1,4 +1,4 @@
-import { GLOSSARY2, SOURCES2, FACTOR2, LANDMARKS2 } from './world2.js';
+import { GLOSSARY2, SOURCES2, FACTOR2, LANDMARKS2 } from './world2.js'; import { GLOSSARY3, SOURCES3, LANDMARKS3 } from './world3.js';
 export const UNIT = {
   si: { name: ['Slovenia', 'Slovenija'], full: ['Socialist Republic of Slovenia', 'Socijalistička Republika Slovenija'], cap: 'Ljubljana', lead: 'France Popit', at: 'ljubljana', col: '#2f8f9d', sites: ['krsko', 'maribor', 'koper'], build: ['factory', 'blokovi', 'factory'],
     blurb: ['The richest republic, looking north to Austria. Fears paying for everyone and being outvoted by everyone.', 'Najbogatija republika, okrenuta severu i Austriji. Strahuje da plaća svima i da je svi nadglasaju.'], says: ['We will pay our share. We will not pay in silence.', 'Platićemo svoj deo. Nećemo ga platiti ćutke.'] },
@@ -19,11 +19,11 @@ export const UNIT = {
 };
 export const LANDMARKS = [
   { spr: 'ljubljana', at: 'ljubljana', name: ['Republic Square, Ljubljana', 'Trg republike, Ljubljana'] }, { spr: 'podgaric', at: 'podgaric', name: ['Monument at Podgarić, 1967', 'Spomenik u Podgariću, 1967'] },
-  { spr: 'dubrovnik', at: 'dubrovnik', name: ['Dubrovnik', 'Dubrovnik'] }, { spr: 'starimost', at: 'mostar', name: ['The Old Bridge, Mostar', 'Stari most, Mostar'] }, { spr: 'sutjeska', at: 'sutjeska', name: ['Sutjeska memorial, Tjentište', 'Spomenik na Sutjesci, Tjentište'] },
+  { spr: 'dubrovnik', at: 'dubrovnik', name: ['Dubrovnik', 'Dubrovnik'] }, { spr: 'starimost', at: 'mostar', not: 'most', name: ['The Old Bridge, Mostar', 'Stari most, Mostar'] }, { spr: 'sutjeska', at: 'sutjeska', name: ['Sutjeska memorial, Tjentište', 'Spomenik na Sutjesci, Tjentište'] },
   { spr: 'avala', at: 'avala', name: ['Avala Tower', 'Toranj na Avali'] }, { spr: 'svetistefan', at: 'svetistefan', name: ['Sveti Stefan', 'Sveti Stefan'] }, { spr: 'miners', at: 'mitrovica', name: ['Miners’ monument, Kosovska Mitrovica, 1973', 'Spomenik rudarima, Kosovska Mitrovica, 1973'] },
   { spr: 'petrovaradin', at: 'novisad', name: ['Petrovaradin clock tower', 'Sat na Petrovaradinu'] }, { spr: 'crane', at: 'krusevo', to: 4, name: ['Building site, Kruševo', 'Gradilište, Kruševo'] }, { spr: 'makedonium', at: 'krusevo', from: 4, name: ['Makedonium, Kruševo, opened August 1974', 'Makedonijum, Kruševo, otvoren avgusta 1974'] },
   { spr: 'genex', at: 'pancevo', from: 25, name: ['Genex Tower, Belgrade', 'Geneks kula, Beograd'] }, { spr: 'crane', at: 'pancevo', from: 14, to: 25, name: ['Genex Tower under construction', 'Geneks kula u izgradnji'] }, { spr: 'kiosk', at: 'zagreb', name: ['K67 kiosk', 'Kiosk K67'] },
-  ...LANDMARKS2,
+  ...LANDMARKS2, ...LANDMARKS3,
 ];
 export const GLOSSARY = {
   kardelj: ['Edvard Kardelj (1910–1979)', 'Edvard Kardelj (1910–1979)', 'Slovene communist, Tito’s chief theorist and the main architect of the 1974 constitution and of self-management.', 'Slovenački komunista, Titov glavni teoretičar i glavni tvorac Ustava iz 1974. i samoupravljanja.'],
@@ -40,7 +40,7 @@ export const GLOSSARY = {
   galeb: ['Galeb', 'Galeb', '“Seagull”, the ship on which Tito travelled the world and received heads of state.', 'Brod kojim je Tito putovao po svetu i na kome je primao državnike.'],
   imf: ['IMF', 'MMF', 'International Monetary Fund. Lends to states in trouble, on conditions.', 'Međunarodni monetarni fond. Pozajmljuje državama u nevolji, pod uslovima.'],
   fund: ['Federal Fund', 'Savezni fond', 'Founded in 1963 so that richer regions would finance the development of Bosnia, Macedonia, Montenegro and Kosovo.', 'Osnovan 1963. da bi bogatiji krajevi finansirali razvoj Bosne, Makedonije, Crne Gore i Kosova.'],
-  ...GLOSSARY2,
+  ...GLOSSARY2, ...GLOSSARY3,
 };
 const wp = p => 'https://en.wikipedia.org/wiki/' + p;
 // c = consulted (via search excerpts) while writing; b = book recommended for further reading, not consulted directly
@@ -63,7 +63,7 @@ export const SOURCES = {
   csmafgh: ['c', 'Christian Science Monitor, Yugoslavs keep cool, January 1980', 'https://www.csmonitor.com/layout/set/amphtml/1980/0121/012156.html'], wpafgh: ['c', 'Afghanistan–Yugoslavia relations, Wikipedia', wp('Afghanistan%E2%80%93Yugoslavia_relations')], wpdeath: ['c', 'Death and state funeral of Josip Broz Tito, Wikipedia', wp('Death_and_state_funeral_of_Josip_Broz_Tito')], n1: ['c', 'N1, 45 years since Tito’s death', 'https://n1info.rs/english/news/45-years-ago-president-of-ex-yugoslavia-josip-broz-tito-died/'],
   fund: ['c', 'R. Bukvić, on Kosovo’s development funding (MPRA 70300)', 'https://mpra.ub.uni-muenchen.de/70300/1/MPRA_paper_70300.pdf'], wars: ['c', 'Yugoslav Wars, Wikipedia', wp('Yugoslav_Wars')], ushmm: ['c', 'US Holocaust Memorial Museum, on Bosnia', 'https://encyclopedia.ushmm.org/content/en/article/bosnia'],
   woodward: ['b', 'Susan L. Woodward, Balkan Tragedy (1995); Socialist Unemployment (1995)'],
-  ...SOURCES2,
+  ...SOURCES2, ...SOURCES3,
 };
 export const BOOKS = ['Dejan Jović, Yugoslavia: A State that Withered Away', 'Marie-Janine Calic, A History of Yugoslavia', 'Jože Pirjevec, Tito and His Comrades', 'Jasna Dragović-Soso, Saviours of the Nation', 'Sabrina P. Ramet, The Three Yugoslavias', 'Dennison Rusinow, The Yugoslav Experiment 1948–1974', 'John R. Lampe, Yugoslavia as History', 'Tvrtko Jakovina, Treća strana Hladnog rata', 'Branka Magaš, The Destruction of Yugoslavia', 'Susan L. Woodward, Balkan Tragedy'];
 export const ENDINGS = {

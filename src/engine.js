@@ -3,13 +3,15 @@ export const UNITS = ['si','hr','ba','rs','me','mk','ks','vo'];
 export const FIRST = 1973 * 4 + 2;            // turn 0 = third quarter of 1973
 export const LAST_TURN = 27;                  // second quarter of 1980: Tito dies
 export const CH2 = 28, YEARLY = 41, END2 = 45;  // chapter 2: half-years from the second half of 1980, quarters again from 1987, ends when 1988 begins
-export const endOf = s => s.ch === 2 ? END2 : LAST_TURN;
+export const CH3 = END2, HALF3 = 65, END3 = 81;    // chapter 3: quarters to the end of 1992, half-years to the end of 2000
+export const endOf = s => s.ch === 3 ? END3 : s.ch === 2 ? END2 : LAST_TURN;
 export function when(t) {
   if (t < CH2) return { year: Math.floor((FIRST + t) / 4), q: ((FIRST + t) % 4) + 1 };
   if (t < YEARLY) { const h = t - CH2 + 1; return { year: 1980 + (h >> 1), q: h % 2 ? 4 : 2, half: h % 2 ? 2 : 1 }; }
+  if (t >= HALF3) { const h = t - HALF3; return { year: 1993 + (h >> 1), q: h % 2 ? 4 : 2, half: h % 2 ? 2 : 1 }; }
   return { year: 1987 + ((t - YEARLY) >> 2), q: (t - YEARLY) % 4 + 1 };
 }
-export const turnOf = (year, q) => year >= 1987 ? YEARLY + (year - 1987) * 4 + q - 1 : year * 4 + q - 1 - FIRST < CH2 ? year * 4 + q - 1 - FIRST : CH2 + (year - 1980) * 2 + (q > 2 ? 1 : 0) - 1;
+export const turnOf = (year, q) => year >= 1993 ? HALF3 + (year - 1993) * 2 + (q > 2 ? 1 : 0) : year >= 1987 ? YEARLY + (year - 1987) * 4 + q - 1 : year * 4 + q - 1 - FIRST < CH2 ? year * 4 + q - 1 - FIRST : CH2 + (year - 1980) * 2 + (q > 2 ? 1 : 0) - 1;
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 
 // Starting values are game-scale judgements, not statistics. Their ORDER follows published regional data;
@@ -45,16 +47,40 @@ export function historical(seed, events) {
   while (s.turn < LAST_TURN) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); choose(s, e, Math.max(0, e.options.findIndex(o => o.hist))); } endQuarter(s); }
   s.over = true; s.flags.intro = 1; return s;
 }
+// 1980-1987 with the decisions that were really made, for players who start in 1988
+export function historical2(seed, events, char) {
+  const s = startSecond(historical(seed, events), char), by = Object.fromEntries(events.map(e => [e.id, e]));
+  while (s.turn < END2) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); if (!choose(s, e, Math.max(0, e.options.findIndex(o => o.hist)))) choose(s, e, e.options.findIndex(o => !o.cost)); } endQuarter(s); }
+  s.over = true; return s;
+}
+// ---------- chapter 3: 1988-2000. The same rules until the common state ends; then war (if it came), tolls, and what is left to do.
+export function startThird(s) {
+  s.ch = 3; s.over = false; s.turn = CH3; s.queue = []; s.map = s.map.filter(m => m.until === 999); s.flags.target = null; s.flags.fired = []; s.flags.intro3 = 0; s.flags.lastCrisis = CH3;
+  s.war = {}; s.toll = { dead: 0, fled: 0 };             // thousands of people
+  s.latent.arms = clamp(.5 + ({ split: 1.2, single: .3, balanced: 0 }[s.consti.army] ?? .5) + s.latent.grudge * .08, 0, 10); s.latent.deal = clamp(Math.min(1.5, s.latent.prep * .2) + (s.consti.secession === 'procedure' ? 1 : 0), 0, 10); s.latent.truth = 0;
+  s.influence = Math.max(5, Math.min(8, s.influence)); return s;
+}
+export const gone = s => s.flags.gone !== undefined, atWar = (s, k) => k ? (s.war?.[k] || 0) > 0 : Object.values(s.war || {}).some(x => x > 0), warSum = s => Object.values(s.war || {}).reduce((a, b) => a + b, 0);
+// How close is war? Every part is shown to the player. Above WARLINE, give or take one point, a crossroads turns into a war.
+export const WARLINE = 5;
+export function danger(s, at) {
+  const l = s.latent, v = s.vars, ten = at ? s.units[at].tension : Math.max(s.units.hr.tension, s.units.ba.tension, s.units.ks.tension);
+  const parts = { fear: l.fear * .6, arms: l.arms * .55, tension: (ten - 50) * .05, army: gone(s) ? 0 : (62 - v.jna) * .04 + (s.flags.armyside !== undefined ? 1.2 : 0), legit: (48 - v.legit) * .03, exit: s.consti.secession === 'procedure' ? -.8 : .3, deal: -l.deal * .55, near: at !== 'hr' && ((s.war?.hr || 0) > 0 || s.toll?.dead > 5) ? 1.2 : 0 };
+  const raw = Object.values(parts).reduce((a, b) => a + b, 0); return { v: 10 / (1 + Math.exp((5.4 - raw) / 3.2)), raw, parts };
+}
+export function breaks(s, at) { const r = { rng: (s.seed * 131 + at.charCodeAt(0) * 977) >>> 0 }; rand(r); return danger(s, at).v > WARLINE - 1 + rand(r) * 2; }
 // stars after the discount your character has for this kind of decision
-export const price = (s, x) => Math.max(0, (x.cost || 0) - (x.cost && x.good && s.ch === 2 && [].concat(x.good).includes(CHARS[s.char]?.perk) ? 1 : 0));
+export const price = (s, x) => Math.max(0, (x.cost || 0) - (x.cost && x.good && s.ch >= 2 && ([].concat(x.good).includes(CHARS[s.char]?.perk) || [].concat(x.good).includes(s.flags.role)) ? 1 : 0));
 export function rand(s) { s.rng = (s.rng + 0x6D2B79F5) >>> 0; let t = s.rng; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 export const avgTrust = s => UNITS.reduce((a, k) => a + s.units[k].trust, 0) / 8;
 export const maxTension = s => Math.max(...UNITS.map(k => s.units[k].tension));
 
-export function snapshot(s) { return { vars: { ...s.vars }, latent: { ...s.latent }, units: Object.fromEntries(UNITS.map(k => [k, { trust: s.units[k].trust, dev: s.units[k].dev, tension: s.units[k].tension }])) }; }
+export function snapshot(s) { return { war: { ...s.war }, toll: { ...s.toll }, vars: { ...s.vars }, latent: { ...s.latent }, units: Object.fromEntries(UNITS.map(k => [k, { trust: s.units[k].trust, dev: s.units[k].dev, tension: s.units[k].tension }])) }; }
 export function diff(a, b) {
   const d = []; for (const k in b.vars) { const x = b.vars[k] - a.vars[k]; if (Math.abs(x) >= (k === 'debt' ? .05 : .5)) d.push({ k, x }); }
   for (const k in b.latent) { const x = b.latent[k] - a.latent[k]; if (x) d.push({ k, x }); }
+  for (const k of new Set([...Object.keys(a.war || {}), ...Object.keys(b.war || {})])) { const x = (b.war[k] || 0) - (a.war[k] || 0); if (Math.abs(x) >= .05) d.push({ k: 'war', x, u: k }); }
+  for (const k in b.toll || {}) { const x = b.toll[k] - (a.toll[k] || 0); if (x > .005) d.push({ k, x }); }
   for (const f of ['trust', 'tension', 'dev']) {
     const xs = UNITS.map(u => [u, b.units[u][f] - a.units[u][f]]).filter(e => Math.abs(e[1]) >= .5);
     if (xs.length === 8 && xs.every(e => Math.abs(e[1] - xs[0][1]) < .6)) d.push({ k: f, x: xs[0][1], u: 'all' }); else for (const [u, x] of xs) d.push({ k: f, x, u });
@@ -69,11 +95,17 @@ export function apply(s, fx = {}) {
     if (k === 'debt' || k === 'infl') { if (k in s.vars) s.vars[k] = Math.max(k === 'infl' ? 5 : 0, s.vars[k] + x); }
     else if (k in s.vars) s.vars[k] = clamp(s.vars[k] + soft(s.vars[k], x));
     else if (k === 'fear') { if ('fear' in s.latent) s.latent.fear = clamp(s.latent.fear + x, 0, 10); }
+    else if (['arms', 'deal', 'truth'].includes(k)) { if (k in s.latent) s.latent[k] = clamp(s.latent[k] + (k === 'deal' && x > 0 ? x * (1 - s.latent[k] / 11) : k === 'arms' && x < 0 ? x * Math.min(1, .25 + s.latent[k] / 6) : x), 0, 10); }      // the last steps are the hardest
+    else if (k === 'war') { for (const w in x) if (s.war) { const n = clamp((s.war[w] || 0) + x[w], 0, 10); if (n > .2) s.war[w] = n; else delete s.war[w]; } }      // intensity by place
+    else if (k === 'end') { for (const w of [].concat(x)) if (s.war) { delete s.war[w]; s.flags['peace_' + w] = s.turn; } }
+    else if (k === 'dead' || k === 'fled') { if (s.toll) s.toll[k] += x; }
+    else if (k === 'leave') { for (const u of [].concat(x)) s.units[u].out ??= s.turn; }
     else if (k in s.latent) s.latent[k] += x;
     else if (k === 'influence') s.influence = clamp(s.influence + x, 0, 10);
     else if (k === 'all') for (const u of UNITS) unit(s, u, x);
     else if (UNITS.includes(k)) unit(s, k, x);
     else if (k === 'flag') for (const f of [].concat(x)) s.flags[f] = s.turn;
+    else if (k === 'role') s.flags.role = x;
     else if (k === 'map') for (const m of x) s.map.push({ spr: m.spr, at: m.at, until: m.for ? s.turn + m.for : 999 });
     else if (k === 'later') for (const l of [].concat(x)) s.later.push({ turn: s.turn + l.in, id: l.id, fx: l.fx });
     else if (k === 'line') s.line = x;
@@ -85,7 +117,8 @@ function unit(s, u, x) { for (const f in x) { const v = s.units[u][f]; s.units[u
 
 // ---------- federal bargaining: the constitution you wrote decides who can say no
 export function vote(s) {
-  const bar = (s.consti.veto === 'full' ? 42 : 45) - (s.ch === 2 ? 4 : 0), no = UNITS.filter(u => s.units[u].trust < bar - (s.ch === 2 && s.turn - s.units[u].ally < 4 ? 12 : 0));
+  if (s.ch === 3 && gone(s)) return { pass: true, no: [] };
+  const bar = (s.consti.veto === 'full' ? 42 : 45) - (s.ch >= 2 ? 4 : 0), no = UNITS.filter(u => s.units[u].out === undefined && s.units[u].trust < bar - (s.ch >= 2 && s.turn - s.units[u].ally < 4 ? 12 : 0));
   if (s.consti.veto === 'fed') return { pass: true, no };
   if (s.consti.veto === 'qualified') return { pass: no.length <= 2, no };
   return { pass: no.length === 0, no };          // full consensus (and before adoption, custom since the 1971 amendments)
@@ -107,12 +140,29 @@ export const ACTIONS2 = {
   crack: { cost: 2, good: 'order', fx: (s, u) => ({ legit: -3, west: -3, unity: 1, grudge: 1, fear: .4, [u]: { tension: -12, trust: -8 }, map: [{ spr: 'police', at: u, for: 2 }] }) },
   purge: { cost: 3, fx: () => ({}) },
 };
-export const actions = s => s.ch === 2 ? ACTIONS2 : ACTIONS;
+export const ACTIONS3 = {
+  talks: ACTIONS2.talks, ally: ACTIONS2.ally, invest: ACTIONS2.invest,
+  guard: { cost: 1, good: ['order', 'serbia'], fx: (s, u) => ({ arms: -.25, fear: -.12, [u]: { tension: -7, trust: 1.5 } }) },
+  open: ACTIONS2.open, crack: { cost: 2, good: 'order', fx: (s, u) => ({ legit: -3, west: -3, grudge: 1, fear: .6, arms: .3, jna: 1, [u]: { tension: -10, trust: -9 }, map: [{ spr: 'police', at: u, for: 2 }] }) },
+};
+export const ACTIONS_OUT = {      // a neighbour now, not a member
+  talks: ACTIONS2.talks,
+  trade: { cost: 2, good: 'market', fx: (s, u) => ({ standard: 1, fear: -.25, [u]: { trust: 5, tension: -4 } }) },
+  shelter: { cost: 1, good: 'outsider', fx: (s, u) => ({ legit: 1.5, fear: -.2, [u]: { trust: 3 }, map: [{ spr: 'tents', at: u, for: 2 }] }) },
+};
+export const ACTIONS_WAR = {
+  truce: { cost: 2, good: ['network', 'between'], fx: (s, u) => ({ war: { [u]: -(.7 + Math.min(1, s.units[u].trust / 60)) }, [u]: { tension: -2 } }) },
+  convoy: { cost: 1, good: ['debt', 'outside'], fx: (s, u) => ({ legit: 1, [u]: { trust: 3 }, map: [{ spr: 'uncon', at: u, for: 1 }] }) },
+  record: { cost: 1, good: ['outsider', 'outside'], fx: () => ({ truth: .6 }) },
+};
+export const actions = (s, u) => s.ch === 3 ? (u && atWar(s, u) ? ACTIONS_WAR : u && (s.units[u].out !== undefined || gone(s)) ? ACTIONS_OUT : ACTIONS3) : s.ch === 2 ? ACTIONS2 : ACTIONS;
 function rich(u) { const o = {}; for (const r of ['si', 'hr']) if (r !== u) o[r] = { trust: -1 }; return o; }
 export function canAct(s, id, u) {
-  const a = actions(s)[id]; if (!a || s.over || !s.consti.veto || !s.consti.succession) return 'draft';
+  const a = actions(s, u)[id]; if (!a || s.over || !s.consti.veto || !s.consti.succession) return 'draft';
   if (id === 'purge' && s.ch === 2) return 'tito';
   if (s.influence < price(s, a)) return 'influence';
+  if (['truce', 'convoy', 'record', 'guard'].includes(id) && s.flags[id + '_' + u] === s.turn) return 'recent';
+  if (id === 'shelter' && (s.toll.fled < 20 || s.flags['shelter_' + u] === s.turn)) return s.toll.fled < 20 ? 'none' : 'recent';
   if (id === 'talks' && s.units[u].trust < 22 && s.char !== 'jasna') return 'refuse';
   if (id === 'ally' && s.units[u].trust < 26) return 'refuse'; if (id === 'ally' && s.turn - s.units[u].ally < 4) return 'recent';
   if (id === 'invest' && s.line === 'austerity') return 'austerity';
@@ -121,7 +171,7 @@ export function canAct(s, id, u) {
   return null;
 }
 export function act(s, id, u) {
-  if (canAct(s, id, u)) return null; const b = snapshot(s); apply(s, actions(s)[id].fx(s, u)); s.influence -= price(s, actions(s)[id]); if (id === 'ally') s.units[u].ally = s.turn;
+  if (canAct(s, id, u)) return null; const b = snapshot(s), a = actions(s, u)[id]; apply(s, a.fx(s, u)); s.influence -= price(s, a); s.flags[id + '_' + u] = s.turn; if (id === 'ally') s.units[u].ally = s.turn;
   if (id === 'talks') s.units[u].talks += 1; if (id === 'purge') s.units[u].purge = s.turn;
   return diff(b, snapshot(s));
 }
@@ -138,12 +188,25 @@ export const FEDERAL2 = {
   exercise: { cost: 1, every: 4, fx: () => ({ jna: 6, east: -2, all: { tension: -1 }, map: [{ spr: 'army', at: 'ba', for: 1 }] }) },
   washington: { cost: 1, every: 3, fx: () => ({ west: 6, east: -2 }) },
 };
-export const federal = s => s.ch === 2 ? FEDERAL2 : FEDERAL;
+export const FEDERAL3 = {
+  deal: { cost: 3, every: 2, good: ['reform', 'network'], fx: () => ({ deal: 1, unity: -1, legit: 1 }) },
+  disarm: { cost: 2, every: 2, good: ['order', 'serbia'], fx: () => ({ arms: -1.1, jna: 1, all: { trust: -.5 } }) },
+  common: { cost: 2, every: 3, good: 'outsider', fx: () => ({ fear: -.8, legit: 1.5, all: { tension: -1.5 } }) },
+  reform: FEDERAL2.reform, reschedule: FEDERAL2.reschedule,
+  brussels: { cost: 1, every: 3, fx: () => ({ west: 6, deal: .3, east: -1 }) },
+};
+export const FEDERAL4 = {         // after the common state
+  conference: { cost: 2, every: 1, good: ['network', 'between'], fx: s => ({ deal: .6, west: 1, war: Object.fromEntries(Object.keys(s.war).map(k => [k, -.4])) }) },
+  court: { cost: 1, every: 2, good: ['reform', 'outside'], fx: () => ({ truth: .8, west: 3 }) },
+  common: { cost: 2, every: 2, good: 'outsider', fx: () => ({ fear: -.7, legit: 1, all: { tension: -1.5, trust: 1 } }) },
+  brussels: { cost: 1, every: 3, fx: () => ({ west: 6, standard: 1 }) },
+};
+export const federal = s => s.ch === 3 ? (gone(s) ? FEDERAL4 : FEDERAL3) : s.ch === 2 ? FEDERAL2 : FEDERAL;
 export function canFed(s, id) {
   const f = federal(s)[id]; if (!f || s.over || !s.consti.succession) return 'draft'; if (s.influence < price(s, f)) return 'influence'; if (f.vote && !vote(s).pass) return 'veto';
   return s.turn - (s.flags['fed_' + id] ?? -99) < f.every ? 'recent' : null;
 }
-export function fed(s, id) { if (canFed(s, id)) return null; const b = snapshot(s); apply(s, federal(s)[id].fx()); s.influence -= price(s, federal(s)[id]); s.flags['fed_' + id] = s.turn; return diff(b, snapshot(s)); }
+export function fed(s, id) { if (canFed(s, id)) return null; const b = snapshot(s); const f = federal(s)[id]; apply(s, f.fx(s)); s.influence -= price(s, f); s.flags['fed_' + id] = s.turn; return diff(b, snapshot(s)); }
 export function setLine(s, line) {
   if (line === s.line) return { ok: true }; if (!s.consti.succession) return { ok: false, why: 'draft' }; if (s.turn - s.lineTurn < 4) return { ok: false, why: 'recent' };
   const v = vote(s); s.lineTurn = s.turn;
@@ -152,7 +215,7 @@ export function setLine(s, line) {
 }
 // ---------- quarter tick
 export function endQuarter(s) {
-  if (s.ch === 2) return endPeriod(s);
+  if (s.ch >= 2) return endPeriod(s);
   const b = snapshot(s), v = s.vars, c = s.consti;
   const line = { borrow: [.36, 74], balanced: [.12, 57], austerity: [-.12, 40] }[s.line];
   let add = line[0] + v.debt * .009;
@@ -179,36 +242,52 @@ export function endQuarter(s) {
 }
 // Chapter 2. Loans have dried up: "postpone" now mostly means printing money. One period is two quarters until 1987, then one.
 function endPeriod(s) {
-  const b = snapshot(s), v = s.vars, c = s.consti, l = s.latent, h = s.turn < YEARLY ? 2 : 1;
+  const b = snapshot(s), v = s.vars, c = s.consti, l = s.latent, h = when(s.turn).half ? 2 : 1, third = s.ch === 3, w = third ? warSum(s) : 0, sanc = third && s.flags.sanctions !== undefined && s.flags.relief === undefined, over = third && gone(s);
   for (let i = 0; i < h; i++) {
     const [dd, std, inf] = { borrow: [.15, 47, 128], balanced: [.05, 43, 64], austerity: [-.05, 36, 38] }[s.line], ref = Math.min(4, Math.max(-1, l.prep));
     v.debt = Math.max(0, v.debt + dd + (v.debt - 19) * .006 - (c.bank === 'ceiling' ? .04 : 0) - ref * .012);
-    v.infl = Math.max(5, v.infl + (inf + (v.debt - 15) * 2.2 - ref * 5 + (c.bank === 'republics' ? 8 : 0) - v.infl) * .1 + (rand(s) - .5) * 3);
-    v.standard = clamp(v.standard + (std + ref * 1.8 - (v.debt - 14) * .7 - Math.max(0, v.infl - 40) * .07 - v.standard) * .08);
+    v.infl = Math.max(5, v.infl + (inf + (v.debt - 15) * 2.2 - ref * 5 + (c.bank === 'republics' ? 8 : 0) + (third && s.turn < 53 ? 260 : 0) + (sanc ? 420 : 0) + w * 9 - (over ? 40 : 0) - v.infl) * .1 + (rand(s) - .5) * 3);
+    v.standard = clamp(v.standard + (std + ref * 1.8 - (v.debt - 14) * .7 - Math.min(9, Math.max(0, v.infl - 40) * .07) - w * 1.1 - (sanc ? 7 : 0) + (over && !w ? 5 : 0) - v.standard) * .08);
     for (const k of UNITS) {
       const u = s.units[k];
-      u.trust = clamp(u.trust + (v.standard - 46) * .02 + (v.legit - 58) * .01 - (u.trust - 48) * .03 - l.fear * .09 - .1 + (rand(s) - .5) * 1.3);
+      u.trust = clamp(u.trust + (v.standard - 46) * .02 + (v.legit - 58) * .01 - (u.trust - 48) * .03 - l.fear * .09 - .1 - (third && s.turn < 58 ? .45 : 0) + (rand(s) - .5) * 1.3);
       if (u.dev < 45) u.trust = clamp(u.trust - (45 - u.dev) * .008);
       u.tension = clamp(u.tension + (38 + (52 - u.trust) * 1.0 + (48 - v.standard) * .5 + l.fear * 2.4 - u.tension) * .06 + (rand(s) - .5) * 1.8);
       u.talks = Math.max(0, u.talks - .16);
     }
-    l.fear = clamp(l.fear + Math.max(-.05, (maxTension(s) - 58) * .005) + Math.max(0, v.infl - 60) * .0012 - Math.max(0, l.open) * .006, 0, 10);
+    l.fear = clamp(l.fear + Math.max(-.05, (maxTension(s) - 58) * .005) + Math.min(.12, Math.max(0, v.infl - 60) * .0012) - Math.max(0, third ? Math.min(4, l.open) : l.open) * .006 + (third && s.turn < 58 ? (8 - l.fear) * .13 : 0) + (third ? w * .012 - (w ? 0 : over || s.flags.union !== undefined ? .12 : 0) : 0), 0, 10);
+    if (third) { if (!over) l.arms = clamp(l.arms + (s.turn >= 51 && s.turn < 58 ? Math.max(0, 7 - l.arms) * .13 : .03) + Math.max(0, l.fear - 4.5) * .03, 0, 10); bleed(s); }
     if (s.line === 'austerity') v.legit = clamp(v.legit - .5);
-    v.legit = clamp(v.legit + (v.standard - 45) * .02 - (v.legit - 55) * .03 - Math.max(0, v.infl - 60) * .006);
+    v.legit = clamp(v.legit + (v.standard - 45) * .02 - (v.legit - 55) * .03 - Math.min(.6, Math.max(0, v.infl - 60) * .006));
     v.unity = clamp(v.unity + (avgTrust(s) - 52) * .025 - (v.unity - 54) * .03 - l.fear * .06 - (c.veto === 'full' ? .15 : 0));
     v.jna = clamp(v.jna - (v.jna - 66) * .02); v.east += (50 - v.east) * .03; v.west += (54 - v.west) * .03;
   }
   s.turn += 1;
   const pay = { rotation: 3, chair: 4, elect: 5 }[c.succession] ?? 3;                   // the office you wrote for your successor
-  s.influence = Math.min(9, s.influence + (h === 1 ? Math.max(2, pay - 1) : pay) + (v.unity > 62 ? 1 : 0) + (v.legit > 66 ? 1 : 0) - (s.char === 'jasna' && h === 2 ? 1 : 0));
+  if (over) s.influence = Math.min(9, s.influence + ({ inside: 4, between: 3, outside: 2 }[s.flags.role] ?? 3) + (h === 2 ? 1 : 0) + (v.legit > 60 ? 1 : 0));
+  else s.influence = Math.min(9, s.influence + (h === 1 ? Math.max(2, pay - 1) : pay) + (v.unity > 62 ? 1 : 0) + (v.legit > 66 ? 1 : 0) - (s.char === 'jasna' && h === 2 ? 1 : 0));
   const fired = []; s.later = s.later.filter(x => { if (x.turn > s.turn) return true; const y = snapshot(s); apply(s, x.fx); fired.push({ id: x.id, d: diff(y, snapshot(s)) }); return false; });
-  s.history.push({ t: s.turn, standard: v.standard, debt: v.debt, infl: v.infl, trust: avgTrust(s), tension: maxTension(s), fear: l.fear });
+  s.history.push({ t: s.turn, standard: v.standard, debt: v.debt, infl: v.infl, trust: avgTrust(s), tension: maxTension(s), fear: l.fear, ...(third ? { dead: s.toll.dead, fled: s.toll.fled, danger: danger(s).v } : {}) });
   return { d: diff(b, snapshot(s)), fired };
+}
+// One quarter of war. Calibrated so that a run that follows history ends near the documented totals (about 130,000-140,000 killed, about four million driven out).
+const KILL = { si: .02, hr: .15, ba: .245, ks: .075 }, FLEE = { si: .05, hr: 3.4, ba: 4.8, ks: 2.6 };
+function bleed(s) {
+  for (const k in s.war) {
+    const i = s.war[k], help = s.flags['convoy_' + k] === s.turn ? .8 : 1; s.toll.dead += KILL[k] * i * i * help; s.toll.fled += FLEE[k] * i * i;
+    s.units[k].trust = clamp(s.units[k].trust - i * .25); s.units[k].tension = clamp(s.units[k].tension + i * .5); s.units[k].dev = clamp(s.units[k].dev - i * .12); s.war[k] = Math.max(.5, i * .95);
+  }
+}
+// What the years 1988-2000 became. No projection any more: this is the count of what happened in this game.
+export function outcome(s) {
+  const out = UNITS.filter(u => s.units[u].out !== undefined), dead = s.toll.dead, fled = s.toll.fled;
+  const ending = dead >= 60 ? 'war' : dead >= 8 ? 'stopped' : dead > .005 ? 'partial' : s.flags.union !== undefined && out.length < 3 ? (s.flags.vote90 !== undefined && !out.length ? 'demo' : 'confed') : 'peace';
+  return { ending, dead, fled, out, truth: s.latent.truth };
 }
 // ---------- which events come up now
 export function due(s, events) {
   const ready = events.filter(e => !s.done.includes(e.id) && (e.turn !== undefined ? e.turn === s.turn : false) && (!e.if || e.if(s)));
-  const free = events.filter(e => e.cond && !s.done.includes(e.id) && (e.ch || 1) === (s.ch || 1) && s.turn >= (s.ch === 2 ? CH2 + 2 : 4) && s.turn < endOf(s) && e.cond(s));
+  const free = events.filter(e => e.cond && !s.done.includes(e.id) && ((e.ch || 1) === (s.ch || 1) || s.ch === 3 && e.ch === 2 && !gone(s) && s.turn < 57) && s.turn >= (s.ch === 3 ? CH3 + 1 : s.ch === 2 ? CH2 + 2 : 4) && s.turn < endOf(s) && e.cond(s));
   if (free.length && ready.length < 2 && s.turn - (s.flags.lastCrisis ?? -9) >= 2) { ready.push(free[Math.floor(rand(s) * free.length)]); s.flags.lastCrisis = s.turn; }
   return ready.map(e => e.id);
 }
