@@ -105,7 +105,7 @@ function pick(i) {
     <details ${e.solemn ? 'open' : ''}><summary>${tr('real')}</summary>${history(e)}</details><div class="end"><button class="btn red" data-do="after">${tr('go')}</button></div></div>`, e.id + '+');
 }
 function endTurn() {
-  if (!s || s.over || s.queue.length || !$('#modal').hidden) return; const r = E.endQuarter(s); s.map = s.map.filter(m => m.until > s.turn); A.sfx('turn'); s.flags.fired = r.fired.map(f => f.id); draw(r.d); say(''); beginTurn();
+  if (!s || s.over || s.queue.length || !$('#modal').hidden) return; const r = E.endQuarter(s); s.map = s.map.filter(m => m.until > s.turn); s.flags.fired = r.fired.map(f => f.id); draw(r.d); say(''); beginTurn(); if (!s.queue.some(id => BY[id]?.solemn)) A.sfx('turn');
 }
 function news() {
   const f = (s.flags.fired || []).map(id => (LATER[id] || LATER2[id] || LATER3[id])?.[L]).filter(Boolean), q = E.when(s.turn).q;
