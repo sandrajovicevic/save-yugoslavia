@@ -245,3 +245,30 @@ def dam():
     prism([(-.3,0),(.45,0),(.1,1.1),(-.25,1.1)],-1.8,1.8,CONC)
     for k in range(7): box(-.32,-1.4+k*.47,.15,.12,.2,.8,'#d9ecf0')
     box(-.75,0,0,.5,2.6,.4,CREAM); windows(-.75,0,.05,.5,2.6,.3,1,2); box(.9,0,.75,1.2,3.6,.05,mat('#2f7fa6',.1,noise=.1))
+def wheels(xs,ys,r=.17,c='#d8d8d8'):
+    for sx in xs:
+        for sy in(-ys,ys):
+            with at(sx,sy,r):
+                o=cyl(0,0,-.05,r,.1,DARK,n=18); o.data.transform(Matrix.Rotation(math.pi/2,4,'X')); o=cyl(0,0,-.056,r*.5,.112,c,n=14); o.data.transform(Matrix.Rotation(math.pi/2,4,'X'))
+def yugo(c='#c9372c',rz=0,x=0,y=0,z=0):
+    """Yugo 45: a square little hatchback, nose towards -x"""
+    with at(x,y,z,rz):
+        q=mat(c,.28,noise=0); g=mat(GLASS,.1,noise=0)
+        o=prism([(-.84,.2),(-.86,.46),(-.8,.54),(-.36,.6),(-.08,.93),(.6,.95),(.78,.62),(.82,.5),(.82,.2)],-.34,.34,q); d=o.modifiers.new('b','BEVEL'); d.width=.035; d.segments=2
+        prism([(-.27,.62),(-.05,.87),(.2,.88),(.2,.62)],-.35,.35,g); prism([(.25,.62),(.25,.88),(.54,.89),(.66,.62)],-.35,.35,g); prism([(-.37,.63),(-.11,.92),(-.08,.92),(-.33,.63)],-.28,.28,g)
+        wheels((-.52,.5),.32,.165,'#b8bcc0'); box(-.86,0,.24,.07,.7,.1,DARK); box(.83,0,.24,.07,.7,.1,DARK); box(-.845,0,.37,.03,.5,.08,DARK)
+        for sy in(-.22,.22): box(-.865,sy,.375,.02,.13,.075,mat('#fff6d8',.1,noise=0))
+        for sy in(-.36,.36): box(0,sy,.36,1.5,.012,.03,DARK)
+def truck(c='#e9dfc8',rz=0,x=0,y=0,load='#f3f1ea'):
+    with at(x,y,0,rz):
+        box(-1.0,0,.22,.55,.7,.75,mat(c,.3,noise=0),bev=.05); box(-1.28,0,.6,.02,.58,.28,mat(GLASS,.1,noise=0)); box(-1.0,0,.6,.35,.72,.26,mat(GLASS,.1,noise=0)); box(.15,0,.22,1.7,.6,.1,DARK); box(.18,0,.32,1.65,.74,.85,load,bev=.02); wheels((-1.0,.35,.75),.33,.19)
+def holiday():
+    """the yellow hotel in Sarajevo, built for the Olympics"""
+    box(0,0,0,2.3,2.0,.45,'#e8dcc0'); windows(0,0,.1,2.3,2.0,.3,1,9); 
+    for i,(sx,h) in enumerate(((1.75,1.7),(1.2,2.15))): box(0,0,.45,sx,sx*.86,h-.45,mat('#e8b41c',.6)); windows(0,0,.5,sx,sx*.86,h-.6,5+i,7-i,'#5a4326')
+    box(0,0,2.15,1.28,1.1,.1,'#8a5a1c')
+    for i,c in enumerate((RED,'#f3f1ea','#2f6fb0')): flag(-1.2+i*.32,-1.25,0,1.0,.75,-45,(c,c,c),False)
+def shop(empty=True):
+    box(0,.4,0,2.6,1.4,1.25,'#d9cba6'); box(0,.4,1.25,2.75,1.55,.12,'#a89468'); box(0,-.32,.2,2.2,.03,.68,mat(GLASS,.1,noise=0)); box(0,-.36,.98,2.3,.05,.24,mat(RED,noise=0)); 
+    for k in range(5): box(-.72+k*.36,-.40,1.03,.22,.02,.13,mat('#f3efe2',noise=0))
+    for k in range(3): box(-.7+k*.7,-.35,.32,.5,.02,.03,'#e6d6a8')

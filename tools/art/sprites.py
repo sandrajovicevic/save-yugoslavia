@@ -18,6 +18,7 @@ def silos():
     for i in range(6):
         for j in range(3): cyl(-1+i*.38,-.6-j*.25,0,.015,.25,'#5d7a34',n=5); ball(-1+i*.38,-.62-j*.25,.29,.075,'#e6b422',sub=1)
 def coop(): kiosk()
+def queue(): shop(); [person(-1.35+i*.2,-.75-(i%2)*.05,0,.95,['#4b5a7a','#8a3b32','#c9b27c','#5a6b4a','#d8d3c5','#7a5c78'][i%6],rz=80) for i in range(14)]
 S={ # name: (fn, world width, z centre, px)
 'ljubljana':(ljubljana,5,1.2,230),'podgaric':(lambda:turn(podgaric),5,.8,170),'dubrovnik':(dubrovnik,5.2,.4,230),'starimost':(starimost,6,.8,210),'sutjeska':(sutjeska,4.6,1.1,160),
 'avala':(avala,6.4,2.8,190),'genex':(genex,6.6,2.9,210),'svetistefan':(svetistefan,4.6,.1,190),'makedonium':(makedonium,4.8,1.1,190),'miners':(miners,4.6,1.3,170),'petrovaradin':(petrovaradin,5.4,1,220),
@@ -28,6 +29,8 @@ for i in range(8):
     a=i*45
     S[f'fica_{i}']=(lambda a=a,c=['#d8462c','#e9dfc8','#3b7fb5','#d6a02a'][i%4]:fica(c,a),2.2,.4,46)
 for i in range(4): S[f'train_{i}']=(lambda a=i*45:(loco(0,0,a)),8,.4,170)
+for i in range(8): S[f'yugo_{i}']=(lambda a=i*45,c=['#c9372c','#f0ead8','#2f6fb0','#d9a01f'][i%4]:yugo(c,a),2.2,.4,46)
+S['holiday']=(holiday,4.8,.9,185); S['queue']=(queue,4.4,.4,170); S['truck']=(lambda:truck('#c9372c',-45),3.6,.4,110)
 S['galeb_0']=(lambda:galeb(-45),6.6,.7,190); S['galeb_1']=(lambda:galeb(135),6.6,.7,190); S['jat']=(lambda:jat(135),4.6,0,120)
 S['train_4']=(lambda:loco(0,0,180),8,.4,170); S['train_5']=(lambda:loco(0,0,225),8,.4,170); S['train_6']=(lambda:loco(0,0,270),8,.4,170); S['train_7']=(lambda:loco(0,0,315),8,.4,170)
 for k,(f,w,zc,px) in S.items():
