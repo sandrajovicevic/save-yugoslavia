@@ -44,3 +44,10 @@ test('files the map and music need exist', () => {
 });
 test('every cause named by the model has words for both directions', () => { const s = E.newGame(); Object.assign(s.consti, { veto: 'full', bank: 'republics' }); for (const f of E.project(s, 10).factors) assert.equal(FACTOR[f.k]?.length, 2, f.k); E.startSecond(s, 'jasna'); for (const f of E.project(s, 10).factors) assert.equal(FACTOR[f.k]?.length, 2, f.k); });
 test('pictures of the gravest events do not move, apart from candle light', () => { for (const e of all.filter(e => e.solemn)) assert.ok(!moves(e.scene, e.solemn) || e.scene === 'candles', `${e.id}: ${e.scene}`); for (const k in SCENE_FX) assert.ok(bg[k], k); assert.equal((readFileSync('src/main.js', 'utf8').match(/scene\(e\.scene\)/g) || []).length, 0); });
+
+test('no note in chapter 3 rests on an unconfirmed claim, and every source is used', () => {
+  const all = JSON.stringify(EVENTS3);
+  assert.ok(!/general knowledge|not confirmed in|iz opšteg znanja|nije potvrđen/.test(all));
+  const used = new Set(EVENTS3.flatMap(e => e.src));
+  for (const k of ['siol90', 'gaspari', 'wpplitvice', 'upipanic', 'ictyhalil', 'unhcrba', 'wpedu96', 'wpalb97', 'ictysain', 'wpbataj', 'alisic']) assert.ok(used.has(k) && SOURCES3[k], k);
+});
