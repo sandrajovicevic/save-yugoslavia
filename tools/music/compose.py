@@ -63,7 +63,7 @@ class Song:
         p=SR//4; full=np.concatenate([loop[:,-p:],loop,loop[:,:p]],1); raw=(full.T*32767).astype('<i2').tobytes()
         subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(SR),'-ac','2','-i','-','-b:a','128k',f'{OUT}/{name}.mp3'],input=raw,check=True)
         print(name,round(s.L/SR,2),'s peak',round(float(np.abs(loop).max()),2),'rms',round(float(np.sqrt((loop**2).mean())),3)); return s.L/SR
-CH={'Dm':'D3 F3 A3','Gm':'G3 Bb3 D4','A7':'A3 C#4 E4 G4','Bb':'Bb3 D4 F4','F':'F3 A3 C4','C':'C4 E4 G4','Eo':'E3 G3 Bb3 D4','G':'G3 B3 D4','Em':'E3 G3 B3','Am':'A3 C4 E4','D':'D3 F#3 A3','D7':'D3 F#3 A3 C4','Bm':'B3 D4 F#4','Cm':'C4 Eb4 G4','Eb':'Eb3 G3 Bb3'}
+CH={'E':'E3 G#3 B3','Dm':'D3 F3 A3','Gm':'G3 Bb3 D4','A7':'A3 C#4 E4 G4','Bb':'Bb3 D4 F4','F':'F3 A3 C4','C':'C4 E4 G4','Eo':'E3 G3 Bb3 D4','G':'G3 B3 D4','Em':'E3 G3 B3','Am':'A3 C4 E4','D':'D3 F#3 A3','D7':'D3 F#3 A3 C4','Bm':'B3 D4 F#4','Cm':'C4 Eb4 G4','Eb':'Eb3 G3 Bb3'}
 def third(scale):
     pcs=[NM[x[0]]+{'#':1,'b':-1}.get(x[1:],0) for x in scale]
     def f(m):
@@ -161,4 +161,26 @@ for i,(ins,g) in enumerate(((None,0),('harm',.72),('bell',.42))):
         for q in range(4): s.add(note('bass',r0,.6*s.b),i*32+k*4+q,.34)
     if ins: s.line(ins,A6,i*32,g,0,0,harm=TE if ins=='harm' else None)
 meta['restrikcije']=s.save('restrikcije',echo=.34,fb=.42,wet=.32)
+# --- 7. Balvan (map, 1988-91) : a military march that cannot keep its pulse; 7/8 against the snare, A minor
+A7="A4:.5 C5:.5 E5:1 D5:.5 C5:1 | B4:.5 C5:.5 D5:1 C5:.5 B4:1 | A4:.5 C5:.5 E5:1 F5:.5 E5:1 | D5:1 C5:.5 B4:2 | F5:.5 E5:.5 D5:1 C5:.5 D5:1 | E5:.5 D5:.5 C5:1 B4:.5 C5:1 | B4:.5 C5:.5 D5:1 B4:.5 G#4:1 | A4:3.5"
+c7=['Am','G','Am','E','Dm','C','E','Am']
+march=[('k','h'),'h','s','s',('k','h'),'h','s']
+s=Song(116,3.5*32)
+for i,(ins,g) in enumerate(((None,0),('harm',.62),('str',.95),('harm',.62))):
+    for k,c in enumerate(c7):
+        ns=[midi(x) for x in CH[c].split()]; r0=ns[0]-12 if ns[0]>=52 else ns[0]; r0-=12 if r0>45 else 0; t0=i*28+k*3.5
+        for q,d in((0,1),(1,1),(2,1.5)): s.add(note('bass',r0+(7 if q==2 else 0),d*.8*s.b),t0+q,.5)
+        if i!=1: [s.add(note('tamb',m+12,.4*s.b),t0+q*.5,.13,(-.5,.5)[q%2]) for q in range(7) for m in ns[q%3:q%3+1]]
+    s.drums(march,i*28,.5,8,.4)
+    if ins: s.line(ins,A7,i*28,g,0)
+meta['balvan']=s.save('balvan',echo=.26,fb=.3,wet=.24)
+# --- 8. Podrum (map, war) : one bell and a held string, long gaps; nothing that could be called a tune about war
+A8="A4:3 C5:1 | B4:4 | r:4 | E4:2 G4:2 | A4:4 | r:4 | F4:3 E4:1 | E4:4"
+c8=['Am','E','Am','C','F','Dm','F','E']
+s=Song(50,4*16)
+for i in range(2):
+    for k,c in enumerate(c8):
+        ns=[midi(x) for x in CH[c].split()]; [s.add(note('str',m-(12 if m>57 else 0),4*s.b),i*32+k*4,.3,(-.3,0,.3)[j%3]) for j,m in enumerate(ns[:2 if i==0 else 3])]
+    s.line('bell',A8,i*32,.36,.1)
+meta['podrum']=s.save('podrum',echo=.55,fb=.5,wet=.42)
 json.dump(meta,open(os.path.join(OUT,'loops.json'),'w'))

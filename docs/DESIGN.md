@@ -44,7 +44,26 @@ The last row means a perfect player is currently safe. Human play testing should
 
 Following history ends near the real figures: debt 20.7 billion dollars, inflation about 118 % a year. The careful script never forgets to act, so people will do worse; how much worse needs play testing.
 
+### Chapter 3 (`node tools/balance3.mjs`, 42 seeds)
+Outcome by the number killed in the game: war (60,000 or more), stopped (8,000 or more), limited, none.
+
+| Style in 1988-2000 | After 1973-87 as in history | After a well-played 1973-87 |
+|---|---|---|
+| Historical choices | war 100 %, about 133,000 killed, 3.8 million displaced | the same |
+| Random | war 95 % | war 69 %, none 14 % |
+| Careful: follows only visible hints, talks and reforms | none 38 %, limited 12 %, stopped 50 % | none 100 % |
+| Spends everything on the danger meter, little on trust | limited 17 %, stopped 83 % | none 100 % |
+
+Two known weaknesses. A tireless script that never wastes a star is completely safe after a good first half, so the last chapter may be too kind to experts. And historical choices from 1988 override even an excellent 1973-87, which is a strong claim about how much still depended on those years. Both need play testing.
+
+## Chapter 3 rules
+- **Danger of war** adds up fear, weapons outside control, regional tension, the army, legitimacy, whether an agreed exit exists, negotiations and wars next door. Past 5 of 10 war is likelier than peace, give or take one point of luck.
+- **Three crossroads:** June 1991, April 1992, spring 1998. Each has a peaceful counterpart event.
+- **In a war** the player can only shorten it, get people out and record facts. No option wins it, none scores the killed.
+- **Solemn events** (Vukovar, the camps, the Old Bridge, Markale, Srebrenica, Operation Storm, the expulsions of 1999 and others) show no hints or scores, play no music and open the historical note at once. No choice made on 11 July 1995 prevents the genocide; the text says that the decisions that could have lay earlier.
+- **Tolls** follow from the length and intensity of each war, calibrated so that history gives roughly the documented totals.
+
 ## Next
 1. Play testing, and a native read of the Serbo-Croatian text.
-2. 1988–1991: party congress, elections, army, secession, negotiation.
-3. 1991–2000: war is never a reward or a combat minigame. The subject is preventing, stopping and accounting for it. Srebrenica is presented as the genocide the courts established.
+2. A historian's read of chapter 3, especially the solemn events.
+3. Sources for the points listed as general knowledge in HISTORY.md.

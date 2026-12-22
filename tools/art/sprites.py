@@ -30,6 +30,20 @@ for i in range(8):
     S[f'fica_{i}']=(lambda a=a,c=['#d8462c','#e9dfc8','#3b7fb5','#d6a02a'][i%4]:fica(c,a),2.2,.4,46)
 for i in range(4): S[f'train_{i}']=(lambda a=i*45:(loco(0,0,a)),8,.4,170)
 for i in range(8): S[f'yugo_{i}']=(lambda a=i*45,c=['#c9372c','#f0ead8','#2f6fb0','#d9a01f'][i%4]:yugo(c,a),2.2,.4,46)
+def barricade():
+    r=random.Random(2)
+    for k in range(8):
+        with at(r.uniform(-.2,.2),r.uniform(-.2,.2),.12+(k//3)*.2,r.uniform(-15,15)): bar((-1.1,0,0),(1.1,0,0),.11,'#6b4a2c')
+    [person(-.8+i*.4,.5,0,1.1,['#6a7048','#4a4234','#36424f','#5a5f66','#6a7048'][i]) for i in range(5)]
+def tents():
+    for i in range(3):
+        for j in range(2): x=-1.1+i*1.05; y=-.5+j*1.15; prism([(x-.42,0),(x+.42,0),(x,.55)],y-.42,y+.42,'#e6e9e6')
+    crowd(16,1.7,.35,12,.1,y0=-1.25)
+def uncon(): [truck('#f3f3f0',0,-1.0+i*1.75,.3*i) for i in range(2)]
+def brokenbridge():
+    for s in(-1,1): prism([(s*1.6,-.1),(s*1.6,1.0),(s*1.0,1.12),(s*.9,.85),(s*1.25,.45)],-.35,.35,'#d8cdb4'); box(s*1.85,0,0,.6,.9,1.5,'#cfc3a8'); roof(s*1.85,0,1.5,.8,1.1,.35,'#8f8676')
+def post(): box(.5,.4,0,.9,.7,.75,CREAM); roof(.5,.4,.75,1.05,.95,.25,ROOF); cyl(-.4,0,0,.05,.6,RED); [bar((-.4+k*.35,0,.55),(-.05+k*.35,0,.55),.04,mat([RED,'#f3f1ea'][k%2],noise=0)) for k in range(5)]; person(-.7,.1,0,1.1,'#26324a','#26324a')
+S.update({'barricade':(barricade,3.6,.3,140),'tents':(tents,4.6,.2,170),'uncon':(uncon,4.6,.3,165),'brokenbridge':(brokenbridge,5.2,.5,190),'post':(post,3.2,.4,120)})
 S['holiday']=(holiday,4.8,.9,185); S['queue']=(queue,4.4,.4,170); S['truck']=(lambda:truck('#c9372c',-45),3.6,.4,110)
 S['galeb_0']=(lambda:galeb(-45),6.6,.7,190); S['galeb_1']=(lambda:galeb(135),6.6,.7,190); S['jat']=(lambda:jat(135),4.6,0,120)
 S['train_4']=(lambda:loco(0,0,180),8,.4,170); S['train_5']=(lambda:loco(0,0,225),8,.4,170); S['train_6']=(lambda:loco(0,0,270),8,.4,170); S['train_7']=(lambda:loco(0,0,315),8,.4,170)

@@ -6,7 +6,7 @@ A historical strategy game for the browser. It is 1973, you are Josip Broz Tito,
 
 ![The map](docs/map.jpg)
 
-**Status:** two chapters. 1973 to May 1980 as Tito, then the second half of 1980 to the end of 1987 as a successor you choose. The second can also be started directly. English and Serbo-Croatian. Each chapter takes roughly 30 to 60 minutes (estimate, not yet measured with players).
+**Status:** three chapters, the whole arc. 1973 to May 1980 as Tito, then 1980 to 1987 and 1988 to 2000 as a successor you choose. The second and third can also be started directly. English and Serbo-Croatian. Each chapter takes roughly 30 to 60 minutes (estimate, not yet measured with players).
 
 ## Play locally
 
@@ -24,7 +24,10 @@ To publish it with GitHub Pages, open Settings, Pages, choose "Deploy from a bra
 - 26 dated historical events and five kinds of crisis that appear only if your own numbers cause them.
 - Between events you spend influence on an isometric map: talk, invest, loosen, tighten, prepare successors.
 - 1980 to 1987: seven possible successors (six real, one invented), 26 more dated events, inflation and fear as new pressures, and six kinds of crisis. A turn is half a year until 1987, then a quarter.
-- At the end of each chapter, a model plays the remaining years to 2000 a thousand times from your final position. It is speculation with visible causes. Avoiding war counts for more than keeping the borders.
+- 1988 to 2000: no more forecasts. A visible danger-of-war meter shows its causes. In 1991, 1992 and 1998 it decides whether shooting starts. Republics can leave by agreement. If war comes you play on (ceasefires, convoys, testimony, refugees, courts), and there is no way to win it.
+- At the end of the first two chapters, a model plays the remaining years to 2000 a thousand times from your final position. It is speculation with visible causes. Avoiding war counts for more than keeping the borders.
+
+The third chapter deals with war crimes, camps, sexual violence and genocide. The gravest events show no scores and play no music.
 
 Every event is marked as documented, disputed by historians, or created by the game. Sources are in the in-game archive. See [docs/HISTORY.md](docs/HISTORY.md) for the method and its limits, and [docs/DESIGN.md](docs/DESIGN.md) for rules and roadmap.
 
@@ -37,7 +40,7 @@ Every event is marked as documented, disputed by historians, or created by the g
 | `src/map.js`, `src/main.js`, `src/audio.js` | Isometric map, interface, sound |
 | `tools/art/` | Blender (bpy) scripts that build the map, sprites and scenes from real elevation data |
 | `tools/music/compose.py` | The soundtrack, synthesised in numpy |
-| `tools/balance.mjs`, `tools/balance2.mjs` | Play many games of chapter 1 and 2 and print average outcomes |
+| `tools/balance.mjs`, `balance2.mjs`, `balance3.mjs` | Play many games of chapter 1, 2 and 3 and print average outcomes |
 
 Tests need only Node 20 or newer:
 
