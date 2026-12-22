@@ -14,6 +14,14 @@ def ground(c='#6f8a3c',w=7,d=7,side='#7a5636'):
             for k in range(3): cyl(x+q.uniform(-.03,.03),y+q.uniform(-.03,.03),0,.011,q.uniform(.035,.075),m,0,n=4,smooth=False)
     for _ in range(int(w*d*1.2)): ball(q.uniform(-w/2+.1,w/2-.1),q.uniform(-d/2+.1,d/2-.1),0,q.uniform(.012,.03),mat(q.choice(['#a59e8d','#8b8474']),noise=0),sz=.6,sub=1)
 def road(y=-2.2,w=1.1,L=7): box(0,y,0,L,w,.012,TAR); [box(-L/2+.35+k*.7,y,.012,.35,.05,.006,'#eae6d6') for k in range(int(L/.7))]
+def hill(x,y,z,r_,c,w,d,y1=None,low=-.05,**k):
+    """a ball cut off cleanly at the edges of a w x d base (y1: another back edge)"""
+    o=ball(x,y,z,r_,c,sub=5,**k); bm=bmesh.new(); bm.from_mesh(o.data); e=.03; y1=d/2 if y1 is None else y1
+    for co,no in(((w/2-e,0,0),(1,0,0)),((e-w/2,0,0),(-1,0,0)),((0,y1-e,0),(0,1,0)),((0,e-d/2,0),(0,-1,0)),((0,0,low),(0,0,-1))):
+        g=bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=co,plane_no=no,clear_outer=True)
+        ed=[q for q in g['geom_cut'] if isinstance(q,bmesh.types.BMEdge)]
+        if ed: [setattr(f,'smooth',False) for f in bmesh.ops.contextual_create(bm,geom=ed)['faces']]; [setattr(q,'smooth',False) for q in ed if q.is_valid]
+    bm.to_mesh(o.data); bm.free(); return o
 def room(floor='#9a5f35',wall='#d8c7a0',w=7,d=6,h=2.9):
     NOW[0]=INDOOR; box(0,0,-.3,w,d,.3,floor); box(0,d/2,-.3,w,.15,h+.3,wall); box(w/2,0,-.3,.15,d,h+.3,wall); box(0,d/2-.1,0,w,.06,.9,WOOD); box(w/2-.1,0,0,.06,d,.9,WOOD)
 def desk(x,y,sx,sy,c='#6b3d1e',rz=0,h=.55): box(x,y,h,sx,sy,.07,mat(c,.35),rz); box(x,y,0,sx*.9,sy*.8,h,mat(c,.5),rz)
@@ -66,13 +74,13 @@ def summit():
     for i,c in enumerate((('#1d4fa0','#f1efe9','#c4231f'),('#c4231f','#c4231f','#c4231f'),('#2f8a4a','#f1efe9','#c4231f'),('#25262a','#c4231f','#e0a02c'),('#f1efe9','#1d4fa0','#f1efe9'),('#c4231f','#f1efe9','#1d4fa0'))): flag(-3.4+i*1.0,2.7,0,2.3,1.2,-10,c,i==0)
 def railway():
     box(0,0,-1.2,8,7,.6,'#6b5a3c'); box(0,0,-.6,8,7,.05,'#6f8a3c'); box(0,-.0,-.56,.9,7,.03,mat('#2f7fa6',.15,noise=.1))
-    for s in(-1,1): ball(s*4.2,.8,-.8,2.3,'#6d7f3c',sz=1.0,sy=1.4); 
+    for s in(-1,1): hill(s*4.2,.8,-.8,2.3,'#6d7f3c',8,7,low=-.6,sz=1.0,sy=1.4); 
     for x in(-1.7,-.55,.6,1.75): prism([(x-.24,-.6),(x+.24,-.6),(x+.13,1.55),(x-.13,1.55)],-.2,.2,CONC)
     box(0,0,1.5,8,.62,.16,'#cfc8b6'); 
     with at(-.7,0,1.66,0,.93): loco()
     with at(0,0,-.6): ftrees(9,4,True,(-3.6,-1.2,-3,-1)); ftrees(9,6,True,(1.2,3.6,-3,-1))
 def fog():
-    ground('#dfe3e4',7,7,'#8e8a80'); ball(.8,1.2,-.4,2.3,'#d6dadb',sz=1.05); ball(-1.8,1.8,-.4,1.5,'#c3c9ca',sz=1.0); ftrees(16,3,True,(-3.2,3.2,-2.2,-.6)); flag(-.3,-1.9,0,2.2,1.5,-45); [person(-1.2+i*.35,-2.6,0,1.1,'#2b303a') for i in range(4)]
+    ground('#dfe3e4',7,7,'#8e8a80'); hill(.8,1.2,-.4,2.3,'#d6dadb',7,7,sz=1.05); hill(-1.8,1.8,-.4,1.5,'#c3c9ca',7,7,sz=1.0); ftrees(16,3,True,(-3.2,3.2,-2.2,-.6)); flag(-.3,-1.9,0,2.2,1.5,-45); [person(-1.2+i*.35,-2.6,0,1.1,'#2b303a') for i in range(4)]
     o=cyl(.7,-2.5,.0,.42,.12,'#3f5c2e',.38); star(.7,-2.5,.14,.2,.04,mat(RED,noise=0),flat=True)
 def concert(): 
     ground('#5f7a38',8,7); ftrees(14,9,False,(-3.8,3.8,2.4,3.3)); 
@@ -113,7 +121,7 @@ def kosovo():
     with at(1.0,1.5,.55,-20,.95): miners()
     ball(1.0,1.5,-1.0,2.4,'#7f8a3f',sz=.65); [oldhouse(x=x,y=y,s=.85,c=c,rz=rz) for x,y,c,rz in((-2.8,1.6,'#e9dfc8',0),(-2.6,-.2,'#d9c9a5',90),(-1.2,2.7,'#e3d6b8',0))]; cyl(-1.5,1.2,0,.1,1.5,CREAM); cyl(-1.5,1.2,1.5,.13,.35,'#7d7a72',0); crowd(18,1.8,.6,15,.2,y0=-1.7,x0=.4); ftrees(4,3,False,(2.4,3.6,-1,.5))
 def olympic():
-    ground('#eef1f3',8,7,'#9a9488'); ball(1.2,2.0,-.8,3.0,'#e6ebee',sz=1.1); ball(-2.2,2.2,-.6,2.0,'#dde3e7',sz=1.05); ftrees(26,14,True,(-3.6,3.6,-1.4,.4)); prism([(-.2,0),(.2,0),(.2,2.6),(-.2,2.6)],1.2,1.35,CONC); mesh([(-.25,-1.9,.35),(.25,-1.9,.35),(.25,-.6,1.0),(-.25,-.6,1.0),(.25,1.3,2.9),(-.25,1.3,2.9)],[(0,1,2,3),(3,2,4,5)],'#f7f9fa'); flag(-2.2,-2.2,0,2.2,1.4,-45); crowd(20,1.8,.45,8,.8,('#c4231f','#2f6fb0','#e0a02c','#f3f1ea'),y0=-2.7,x0=.5)
+    ground('#eef1f3',8,7,'#9a9488'); hill(1.2,2.0,-.8,3.0,'#e6ebee',8,7,sz=1.1); hill(-2.2,2.2,-.6,2.0,'#dde3e7',8,7,sz=1.05); ftrees(26,14,True,(-3.6,3.6,-1.4,.4)); prism([(-.2,0),(.2,0),(.2,2.6),(-.2,2.6)],1.2,1.35,CONC); mesh([(-.25,-1.9,.35),(.25,-1.9,.35),(.25,-.6,1.0),(-.25,-.6,1.0),(.25,1.3,2.9),(-.25,1.3,2.9)],[(0,1,2,3),(3,2,4,5)],'#f7f9fa'); flag(-2.2,-2.2,0,2.2,1.4,-45); crowd(20,1.8,.45,8,.8,('#c4231f','#2f6fb0','#e0a02c','#f3f1ea'),y0=-2.7,x0=.5)
 def ship():
     box(0,0,-.5,10,8,.5,mat('#1f7299',.12,noise=.18,scale=2)); 
     with at(.0,.2,.1,-45,1.25): galeb()
@@ -243,8 +251,8 @@ def candles():
             X=-3.4+x*.6+(y%2)*.2; Y=2.4-y*.85; box(X,Y,0,.3,.3,.03,'#5a4030'); box(X,Y,.28,.3,.3,.04,'#6b4a34'); box(X,Y+.14,.32,.3,.03,.34,'#6b4a34'); [box(X+a,Y+b,0,.03,.03,.28,'#4a3226') for a in(-.12,.12) for b in(-.12,.12)]
     for _ in range(44): x,y=r.uniform(-3.7,3.7),-2.75+r.uniform(-.3,.25); cyl(x,y,0,.05,r.uniform(.1,.24),'#e9e2cf'); ball(x,y,.29,.035,mat('#ffc76b',emit=32,noise=0),sz=1.6,sub=2)
 def stones():
-    box(0,0,-.5,9,7.5,.5,'#5f7f43'); ball(1,6,-1.2,4.2,'#4f6d3a',sx=1.5,sz=.75)
-    for y in range(11):
+    box(0,1.1,-.5,9,9.7,.5,'#5f7f43'); hill(1,6,-1.2,4.2,'#4f6d3a',9,7.5,y1=5.95,sx=1.5,sz=.75)
+    for y in range(1,11):
         for x in range(19): box(-4.1+x*.45+(y%2)*.1,3.2-y*.62,0,.11,.07,.42,'#f7f5ef')
     ftrees(16,31,True,(-4.2,4.2,3.4,3.7))
 def siege():
