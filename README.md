@@ -48,4 +48,10 @@ Tests need only Node 20 or newer:
 npm test
 ```
 
+The interface tests (`test/ui.test.js`) also need Playwright with Chromium. Without it they are skipped, and the test report says so. To install it without changing the project:
+
+```bash
+npm install --no-save playwright && npx playwright install chromium
+```
+
 Credits and licences of third-party material: [docs/CREDITS.md](docs/CREDITS.md).

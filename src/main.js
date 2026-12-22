@@ -52,11 +52,19 @@ const scene = (n, solemn) => `<div class="scene" style="background-color:${bg[n]
 const srcs = e => `<ul class="srcs">${(e.src || []).map(k => SOURCES[k]).filter(Boolean).map(x => `<li>${x[2] ? `<a href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a>` : esc(x[1])}${x[0] === 'r' ? ` <small>(${tr('unread')})</small>` : ''}</li>`).join('')}</ul>`;
 const history = e => `<p>${rich(e.real[L])}</p>${e.note ? `<p class="note">${rich(e.note[L])}</p>` : ''}<h4>${tr('sources')}</h4>${srcs(e)}`;
 
+// ---------- one saved game: ask before a new start replaces it. A run that has reached 2000 has nothing left to lose.
+const savedAt = x => x.over ? { 2: '1988', 3: '2000' }[x.ch] || '1980' : date(x.turn), atRisk = () => { const x = saved(); return x && !(x.ch === 3 && x.over) ? x : null; };
+function askFirst(go) {
+  const o = $('#over'); back = document.activeElement; A.sfx('paper');
+  o.innerHTML = `<div class="win ask" role="alertdialog" aria-modal="true" aria-labelledby="askh" aria-describedby="askt"><div class="body"><h2 id="askh">${tr('q_title')}</h2><p id="askt">${tr('q_text').replace('{x}', savedAt(atRisk()))}</p><div class="end"><button class="btn" data-sure="${go}">${tr('q_go')}</button><button class="btn red" data-do="closeover">${tr('q_keep')}</button></div></div></div>`;
+  o.hidden = false; o.querySelector('[data-do]').focus();
+}
+
 // ---------- title
 function title() {
   document.body.className = 'at-title'; closeModal(); closeOver(); s = null; draft = false; const sv = saved(); A.wear(0); A.play('plavi-voz'); A.place('train');
   $('#title').innerHTML = `<img class="tscene" src="assets/scenes/title.webp" alt=""><div class="tbox"><h1>${L ? '<span>Spasi</span> <span>Jugoslaviju</span>' : '<span>Save</span> <span>Yugoslavia</span>'}</h1><p>${tr('sub')}</p>
-    <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${sv.over ? ({ 2: '1988', 3: '2000' }[sv.ch] || '1980') : date(sv.turn)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play80s')}</small></button>
+    <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${savedAt(sv)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play80s')}</small></button>
     <div class="row"><div class="seg" role="group" aria-label="Language / Jezik"><button data-lang="0" aria-pressed="${!L}">English</button><button data-lang="1" aria-pressed="${!!L}">Srpskohrvatski</button></div></div>
     <div class="row"><button class="btn small" data-do="archive">${tr('archive')}</button><button class="btn small" data-do="mute">${tr('sound')}: ${tr('snd' + A.level())}</button></div></nav><p class="fine">${tr('slice')}</p></div>`;
 }
@@ -210,7 +218,7 @@ const DO = {
 document.addEventListener('click', e => {
   A.unlock(); const b = e.target.closest('button'); if (!e.target.closest('#gloss')) $('#gloss').hidden = true; if (!b) { if (e.target.id === 'over') closeOver(); return; } const d = b.dataset;
   if (d.gl) return gloss(d.gl, b); if (b.id === 'next') return endTurn(); if (!d.opt && !d.act) A.sfx('click');
-  if (d.lang) { setLang(+d.lang); title(); } else if (d.do) DO[d.do]?.(b); else if (d.opt) pick(+d.opt); else if (d.person) { if (pick88) { s = E.startThird(E.historical2(s.seed, ALL, d.person)); s.lang = L ? 'sh' : 'en'; } else E.startSecond(s, d.person); pick88 = draft = false; save(); closeModal(); start(s); } else if (d.tab) { tab = d.tab; sheet = true; draw(); } else if (d.mode) { mode = d.mode; draw(); } else if (d.unit) choose(d.unit); else if (d.act) doAct(d.act); else if (d.fed) after(E.fed(s, d.fed)); else if (d.line) doLine(d.line); else if (d.arch) archive(d.arch);
+  if (d.lang) { setLang(+d.lang); title(); } else if (d.sure) { closeOver(); DO[d.sure](); } else if (['new', 'from80', 'from88'].includes(d.do) && atRisk()) askFirst(d.do); else if (d.do) DO[d.do]?.(b); else if (d.opt) pick(+d.opt); else if (d.person) { if (pick88) { s = E.startThird(E.historical2(s.seed, ALL, d.person)); s.lang = L ? 'sh' : 'en'; } else E.startSecond(s, d.person); pick88 = draft = false; save(); closeModal(); start(s); } else if (d.tab) { tab = d.tab; sheet = true; draw(); } else if (d.mode) { mode = d.mode; draw(); } else if (d.unit) choose(d.unit); else if (d.act) doAct(d.act); else if (d.fed) after(E.fed(s, d.fed)); else if (d.line) doLine(d.line); else if (d.arch) archive(d.arch);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('#gloss').hidden) $('#gloss').hidden = true; else if (!$('#over').hidden) closeOver(); else if (sheet) DO.sheet(); return; }
