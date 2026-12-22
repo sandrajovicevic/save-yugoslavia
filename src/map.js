@@ -85,7 +85,7 @@ export class GameMap {
   }
   lift(k) { return { avala: 62, genex: 66, ljubljana: 32, sutjeska: 18, makedonium: 22, miners: 26, petrovaradin: 18, podgaric: 12, crane: 28, factory: 18, blokovi: 26, bank: 18, silos: 14, kiosk: 6, stage: 10, dubrovnik: 2, svetistefan: 0, starimost: 8, holiday: 16, queue: 8, truck: 8 }[k] ?? 4; }
   puff(x, y) { if (still || this.t - (this.lastPuff?.[x] || 0) < .5) return; (this.lastPuff ||= {})[x] = this.t; this.smoke.push([x, y, this.t]); }
-  float(unit, text, good, row = 0) { const c = this.m.places[UNIT[unit].at]; this.fx.push({ x: c[0], y: c[1] - 40 + row * 24 / this.cam.z, text, good, t: this.t }); }
+  float(unit, text, good, row = 0) { if (!this.m) return; const c = this.m.places[UNIT[unit].at]; this.fx.push({ x: c[0], y: c[1] - 40 + row * 24 / this.cam.z, text, good, t: this.t }); }
   frame(ms) {
     requestAnimationFrame(t => this.frame(t)); if (document.hidden || !this.state || this.paused) return; if (ms - (this.last || 0) < 30) return; this.last = ms; this.t = ms / 1000;
     const c = this.c, z = this.cam.z * this.dpr, q = when(this.state.turn).q - 1; c.setTransform(z, 0, 0, z, this.cv.width / 2 - this.cam.x * z, this.cv.height / 2 - this.cam.y * z); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'medium';
