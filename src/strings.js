@@ -44,6 +44,7 @@ export const S = {
   a_lang: ['The Serbo-Croatian text uses the ekavian standard in Latin script.', 'Srpskohrvatski tekst koristi ekavicu i latinicu.'], leave: ['Your game is saved.', 'Igra je sačuvana.'], lineok: ['New economic line', 'Nov ekonomski kurs'], loading: ['Loading the map', 'Učitavanje mape'], failed: ['Could not load the game files. Reload the page to try again.', 'Učitavanje igre nije uspelo. Osvežite stranicu.'],
   // chapter 2
   amended: ['Amended in 1987', 'Izmenjeno 1987.'],
+  play88s: ['after the real decisions. War can be shortened, but hardly avoided.', 'posle stvarnih odluka. Rat može da se skrati, ali teško da se izbegne.'],
   play80: ['Start in 1980', 'Počni od 1980.'], play80s: ['after the decisions that were really made', 'posle odluka koje su zaista donete'], cont80: ['On into the eighties', 'Dalje u osamdesete'],
   half1: ['Early', 'Početak'], half2: ['Late', 'Kraj'], left2: ['turns to 1988', 'poteza do 1988.'], next2: ['End half-year', 'Završi polugodište'],
   infl: ['Inflation', 'Inflacija'], fear: ['Fear and nationalism', 'Strah i nacionalizam'], prep2: ['Progress of reform', 'Napredak reforme'], you: ['You', 'Vi'], leadnow: ['Party leader', 'Partijski vođa'],
