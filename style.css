@@ -78,3 +78,4 @@ details{border-top:1px solid #cdb98a;border-bottom:1px solid #cdb98a;padding:4px
 .win.ask{display:block;width:min(470px,100%);height:auto;max-height:100%;overflow:auto}
 .list em{font-style:normal;font-size:14px;color:var(--bad);margin-left:6px}
 @media (min-width:900px) and (max-height:820px){.tbox nav{gap:9px;margin:20px 0}.tbox nav .btn.two{padding-block:9px}}
+.alarm{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:5px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 14px/1 "Fira Sans Condensed",sans-serif}
