@@ -70,3 +70,12 @@ ui('answers show who is for and against, not what will happen; neglect and oppos
   await tap(p, '#side [data-act=talks]'); assert.doesNotMatch(await p.textContent('#side'), /Nobody from the federation/); let seen = 0;
   for (let i = 0; i < 8; i++) { await tap(p, '#next'); for (const x of await p.locator('#modal [data-opt]').allTextContents()) { seen++; assert.doesNotMatch(x, /[▲▼]/); } await answer(p); } assert.ok(seen > 5); await clean(p, 'after the turns'); await p.context().close();
 });
+ui('warnings are visible without opening the panel', async () => {
+  for (const [ch, lang, w] of [[1, 0, 1366], [2, 1, 1366], [2, 1, 360], [3, 0, 360]]) { const p = await open({ lang, w, save: await state(ch, s => { s.latent.push = 6; for (const u of Object.keys(s.units)) s.units[u].seen = s.turn; s.units.mk.seen = s.turn - 12; }) }); await p.click('[data-do=cont]'); await answer(p);
+    assert.match(await p.textContent('#hud'), /Opposition|Otpor/); assert.equal((await p.textContent(w < 900 ? '#fedbtn .alarm' : '#side .alarm')).trim(), '2'); assert.ok(await p.locator('#hud .g').count() <= 8, 'two rows on a phone'); await clean(p, `chapter ${ch}`); await p.context().close(); }
+});
+ui('tunes take turns, with a rest between them', async () => {
+  const p = await open({ save: await state(1) }); await p.evaluate(() => { const d = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime'); window.skip = 0; Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return d.get.call(this) + window.skip; } }); window.heard = []; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.loop && this.buffer.duration > 40) window.heard.push(Math.round(this.buffer.duration)); return f.apply(this, [0, ...a.slice(1)]); }; });
+  await p.click('[data-do=cont]'); await answer(p); await p.waitForFunction(() => window.heard.length); const n = await p.evaluate(() => window.heard.length), skip = x => p.evaluate(x => { window.skip += x; }, x);
+  await p.waitForTimeout(1500); await skip(170); await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => window.heard.length), n, 'a rest'); await skip(40); await p.waitForFunction(n => window.heard.length > n, n); const h = await p.evaluate(() => window.heard); assert.notEqual(h.at(-1), h.at(-2)); await clean(p, 'after the music'); await p.context().close();
+});

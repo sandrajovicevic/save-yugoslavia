@@ -47,11 +47,12 @@ S.update({'barricade':(barricade,3.6,.3,140),'tents':(tents,4.6,.2,170),'uncon':
 S['holiday']=(holiday,4.8,.9,185); S['queue']=(queue,4.4,.4,170); S['truck']=(lambda:truck('#c9372c',-45),3.6,.4,110)
 S['galeb_0']=(lambda:galeb(-45),6.6,.7,190); S['galeb_1']=(lambda:galeb(135),6.6,.7,190); S['jat']=(lambda:jat(135),4.6,0,120)
 S['train_4']=(lambda:loco(0,0,180),8,.4,170); S['train_5']=(lambda:loco(0,0,225),8,.4,170); S['train_6']=(lambda:loco(0,0,270),8,.4,170); S['train_7']=(lambda:loco(0,0,315),8,.4,170)
+PAD=2.0; TALL={'genex','avala','miners','relay'}                                                    # wider frame at the same scale, so that long shadows are not cut off; post.py trims it
 for k,(f,w,zc,px) in S.items():
     if only and k.split('_')[0] not in only and k not in only: continue
-    reset(); random.seed(k); f(); s=scene(px*2,px*2,samples=40,sky=(.62,.72,.9),skyp=1.0,sun=6.2,sunrot=(52,0,-150))
+    reset(); random.seed(k); f(); n=2*round(px*(3.4 if k in TALL else PAD)); s=scene(n,n,samples=40,sky=(.62,.72,.9),skyp=1.0,sun=6.2,sunrot=(52,0,-150))
     if k not in('jat',) and not k.startswith('galeb'):
         p=mesh([(-30,-30,0),(30,-30,0),(30,30,0),(-30,30,0)],[(0,1,2,3)],mat('#777777',noise=0)); p.is_shadow_catcher=True
     if k.startswith('galeb'):
         for o in list(bpy.data.objects): pass
-    iso(0,0,zc,w,az=-135,el=35.264); render(f'{OUT}/{k}.png')
+    iso(0,0,zc,w*n/(px*2),az=-135,el=35.264); render(f'{OUT}/{k}.png')

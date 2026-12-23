@@ -38,7 +38,7 @@ Every event is marked as documented, disputed by historians, or created by the g
 | `src/engine.js` | All rules. Pure and seeded, no browser code |
 | `src/content/` | Constitution, events, republics, glossary, sources, endings, in both languages |
 | `src/map.js`, `src/main.js`, `src/audio.js`, `src/fx.js` | Isometric map, interface, sound, movement inside the pictures |
-| `tools/art/` | Blender (bpy) scripts that build the map, sprites and scenes from real elevation data |
+| `tools/art/` | Blender (bpy) scripts that build the map, sprites and scenes from real elevation data. To redo only sprites: `sprites.py <out> [names]`, then `post.py - <out> - .` |
 | `tools/music/` | The soundtrack (`compose.py`), place sounds and effects (`ambience.py`), synthesised in numpy |
 | `tools/players.mjs` | Plays whole runs, 1973-2000, as different kinds of player and counts how often war comes |
 | `tools/balance.mjs`, `balance2.mjs`, `balance3.mjs` | Play many games of chapter 1, 2 and 3 and print average outcomes |

@@ -26,7 +26,7 @@
 - **Before an answer** the player sees its price in influence, whose votes it needs, who is for it, who is against it, and whether it is paid with new debt. What it does to the country shows afterwards.
 - **Organised opposition:** every star spent on an answer adds one point (of ten). It feeds fear, splits the party and, from 1988, puts weapons in more hands. Visits to the republics calm it. Solemn events never add to it.
 - **Neglect:** a republic or province that nobody visits for more than six turns slowly loses trust and gains tension. The panel names it.
-- **Nothing is hidden:** opposition and neglect are both shown in the Federation panel. The numbers are in `TUNE` in `src/engine.js`.
+- **Nothing is hidden:** opposition is one of the gauges at the top (turned red from 30), a neglected republic carries a red tag on the map, and the Federation tab counts the open warnings. The panel explains them. The numbers are in `TUNE` in `src/engine.js`.
 
 ## Balance
 ### Whole runs, 1973-2000 (`node tools/players.mjs`, 420 runs each, 210 for later starts, on seeds not used for tuning)
@@ -73,6 +73,8 @@ Following history to 1987 ends near the real figures: debt 20.7 billion dollars,
 ## Look and sound
 - **Seasons:** summer, autumn and winter are three renders of the same scene. Winter leaves the coast bare. Spring is the summer picture with a light green tint.
 - **War on the map** is a darker tone and thin smoke over towns. No explosions, no units firing. Pictures of the gravest events do not move, apart from candle light.
+- **Music:** each period has one to two tunes (`theme` in `src/main.js`). A tune is heard twice, then only the place for about 20-30 seconds, then the next one follows. War keeps its single quiet tune.
+- **Even volume:** `GAIN` in `src/audio.js` brings the louder place sounds down to the others.
 - **Sound button** has three steps: all, no music, off. With "reduce motion" set in the system, map and pictures stand still.
 - **Pictures** are framed automatically (`fit` in `scenes.py`), so no corner of a model is cut off.
 
