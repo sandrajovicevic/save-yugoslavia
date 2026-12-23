@@ -12,6 +12,8 @@ export function when(t) {
   return { year: 1987 + ((t - YEARLY) >> 2), q: (t - YEARLY) % 4 + 1 };
 }
 export const turnOf = (year, q) => year >= 1993 ? HALF3 + (year - 1993) * 2 + (q > 2 ? 1 : 0) : year >= 1987 ? YEARLY + (year - 1987) * 4 + q - 1 : year * 4 + q - 1 - FIRST < CH2 ? year * 4 + q - 1 - FIRST : CH2 + (year - 1980) * 2 + (q > 2 ? 1 : 0) - 1;
+// Difficulty. Judgements, tuned with tools/players.mjs so that a careful first run usually fails and a later one can succeed.
+export const TUNE = { mid: 4.8, push: 1, soothe: .45, pushFear: .03, pushArms: .05, pushUnity: .08, grace: 6, away: .1, awayMax: .35, fearSoft: .35, deal: 7.5, pull: .15, armsPull: .15 };
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 
 // Starting values are game-scale judgements, not statistics. Their ORDER follows published regional data;
@@ -21,7 +23,7 @@ export function newGame(seed = 1974, lang = 'en') {
   return { v: 1, seed, rng: seed >>> 0, lang, turn: 0, influence: 7, line: 'borrow', lineTurn: -9,
     vars: { standard: 56, debt: 4.7, unity: 60, jna: 74, legit: 72, east: 48, west: 56 },
     units: { si: u(60, 84, 26), hr: u(46, 66, 46), ba: u(68, 40, 24), rs: u(56, 54, 36), me: u(71, 40, 18), mk: u(66, 38, 24), ks: u(47, 18, 44), vo: u(64, 64, 20) },
-    latent: { prep: 0, open: 0, grudge: 0 }, consti: {}, flags: {}, queue: [], done: [], later: [], map: [], log: [], history: [], over: false };
+    latent: { prep: 0, open: 0, grudge: 0, push: 0 }, consti: {}, flags: {}, queue: [], done: [], later: [], map: [], log: [], history: [], over: false };
 }
 // ---------- chapter 2: the successor. Everyone real on this list is dead and none was indicted for war crimes; one person is invented.
 // The game gives them a stronger seat than they had. The stars they save (perk) and the start values are game judgements.
@@ -41,16 +43,18 @@ export function startSecond(s, char) {
   for (const u of UNITS) { s.units[u].ally = -99; s.units[u].talks = 0; s.units[u].purge = -99; }
   apply(s, CHARS[char].fx); return s;
 }
+// the later starts repeat the real decisions, not a neglect that the player never chose
+const visited = s => { for (const u of UNITS) s.units[u].seen = s.turn; };
 // For players without a finished first chapter: 1973-1980 with the decisions that were really made.
 export function historical(seed, events) {
   const s = newGame(seed), by = Object.fromEntries(events.map(e => [e.id, e]));
-  while (s.turn < LAST_TURN) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); choose(s, e, Math.max(0, e.options.findIndex(o => o.hist))); } endQuarter(s); }
+  while (s.turn < LAST_TURN) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); choose(s, e, Math.max(0, e.options.findIndex(o => o.hist))); } visited(s); endQuarter(s); }
   s.over = true; s.flags.intro = 1; return s;
 }
 // 1980-1987 with the decisions that were really made, for players who start in 1988
 export function historical2(seed, events, char) {
   const s = startSecond(historical(seed, events), char), by = Object.fromEntries(events.map(e => [e.id, e]));
-  while (s.turn < END2) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); if (!choose(s, e, Math.max(0, e.options.findIndex(o => o.hist)))) choose(s, e, e.options.findIndex(o => !o.cost)); } endQuarter(s); }
+  while (s.turn < END2) { for (const id of due(s, events)) { const e = by[id]; if (e.target) s.flags.target = e.target(s); if (!choose(s, e, Math.max(0, e.options.findIndex(o => o.hist)))) choose(s, e, e.options.findIndex(o => !o.cost)); } visited(s); endQuarter(s); }
   s.over = true; return s;
 }
 // ---------- chapter 3: 1988-2000. The same rules until the common state ends; then war (if it came), tolls, and what is left to do.
@@ -66,7 +70,7 @@ export const WARLINE = 5;
 export function danger(s, at) {
   const l = s.latent, v = s.vars, ten = at ? s.units[at].tension : Math.max(s.units.hr.tension, s.units.ba.tension, s.units.ks.tension);
   const parts = { fear: l.fear * .6, arms: l.arms * .55, tension: (ten - 50) * .05, army: gone(s) ? 0 : (62 - v.jna) * .04 + (s.flags.armyside !== undefined ? 1.2 : 0), legit: (48 - v.legit) * .03, exit: s.consti.secession === 'procedure' ? -.8 : .3, deal: -l.deal * .55, near: at !== 'hr' && ((s.war?.hr || 0) > 0 || s.toll?.dead > 5) ? 1.2 : 0 };
-  const raw = Object.values(parts).reduce((a, b) => a + b, 0); return { v: 10 / (1 + Math.exp((5.4 - raw) / 3.2)), raw, parts };
+  const raw = Object.values(parts).reduce((a, b) => a + b, 0); return { v: 10 / (1 + Math.exp((TUNE.mid - raw) / 3.2)), raw, parts };
 }
 export function breaks(s, at) { const r = { rng: (s.seed * 131 + at.charCodeAt(0) * 977) >>> 0 }; rand(r); return danger(s, at).v > WARLINE - 1 + rand(r) * 2; }
 // stars after the discount your character has for this kind of decision
@@ -94,8 +98,9 @@ export function apply(s, fx = {}) {
     const x = fx[k];
     if (k === 'debt' || k === 'infl') { if (k in s.vars) s.vars[k] = Math.max(k === 'infl' ? 5 : 0, s.vars[k] + x); }
     else if (k in s.vars) s.vars[k] = clamp(s.vars[k] + soft(s.vars[k], x));
-    else if (k === 'fear') { if ('fear' in s.latent) s.latent.fear = clamp(s.latent.fear + x, 0, 10); }
-    else if (['arms', 'deal', 'truth'].includes(k)) { if (k in s.latent) s.latent[k] = clamp(s.latent[k] + (k === 'deal' && x > 0 ? x * (1 - s.latent[k] / 11) : k === 'arms' && x < 0 ? x * Math.min(1, .25 + s.latent[k] / 6) : x), 0, 10); }      // the last steps are the hardest
+    else if (k === 'fear') { if ('fear' in s.latent) s.latent.fear = clamp(s.latent.fear + (x < 0 ? x * Math.min(1, TUNE.fearSoft + s.latent.fear / 8) : x), 0, 10); }
+    else if (k === 'push') s.latent.push = clamp((s.latent.push || 0) + x, 0, 10);
+    else if (['arms', 'deal', 'truth'].includes(k)) { if (k in s.latent) s.latent[k] = clamp(s.latent[k] + (k === 'deal' && x > 0 ? x * Math.max(0, 1 - s.latent[k] / TUNE.deal) : k === 'arms' && x < 0 ? x * Math.min(1, .25 + s.latent[k] / 6) : x), 0, 10); }      // the last steps are the hardest
     else if (k === 'war') { for (const w in x) if (s.war) { const n = clamp((s.war[w] || 0) + x[w], 0, 10); if (n > .2) s.war[w] = n; else delete s.war[w]; } }      // intensity by place
     else if (k === 'end') { for (const w of [].concat(x)) if (s.war) { delete s.war[w]; s.flags['peace_' + w] = s.turn; } }
     else if (k === 'dead' || k === 'fled') { if (s.toll) s.toll[k] += x; }
@@ -122,6 +127,14 @@ export function vote(s) {
   if (s.consti.veto === 'fed') return { pass: true, no };
   if (s.consti.veto === 'qualified') return { pass: no.length <= 2, no };
   return { pass: no.length === 0, no };          // full consensus (and before adoption, custom since the 1971 amendments)
+}
+// ---------- what good intentions cost. Every change somebody pays for makes opponents, and they organise unless someone goes and talks to them.
+// And a republic that nobody from the federation visits drifts away.
+export const away = (s, u) => s.units[u].out !== undefined || s.ch === 3 && gone(s) || !s.consti.succession ? 0 : Math.max(0, s.turn - (s.units[u].seen ?? s.turn) - TUNE.grace);
+function drift(s, h) {
+  const l = s.latent, p = l.push || 0, over = s.ch === 3 && gone(s); for (const u of UNITS) { s.units[u].seen ??= s.turn; const x = Math.min(TUNE.awayMax, away(s, u) * TUNE.away) * h; if (x) { s.units[u].trust = clamp(s.units[u].trust - x); s.units[u].tension = clamp(s.units[u].tension + x); } }
+  if (over) { l.push = 0; return; }
+  s.vars.unity = clamp(s.vars.unity - p * TUNE.pushUnity * h); if ('fear' in l) l.fear = clamp(l.fear + p * TUNE.pushFear * h, 0, 10); if (s.ch === 3) l.arms = clamp(l.arms + p * TUNE.pushArms * h, 0, 10); l.push = clamp(p - .06 * h, 0, 10);
 }
 // ---------- map actions
 export const ACTIONS = {
@@ -171,7 +184,7 @@ export function canAct(s, id, u) {
   return null;
 }
 export function act(s, id, u) {
-  if (canAct(s, id, u)) return null; const b = snapshot(s), a = actions(s, u)[id]; apply(s, a.fx(s, u)); s.influence -= price(s, a); s.flags[id + '_' + u] = s.turn; if (id === 'ally') s.units[u].ally = s.turn;
+  if (canAct(s, id, u)) return null; const b = snapshot(s), a = actions(s, u)[id]; apply(s, a.fx(s, u)); s.influence -= price(s, a); s.flags[id + '_' + u] = s.turn; if (id === 'ally') s.units[u].ally = s.turn; if (id !== 'crack' && id !== 'purge') { s.units[u].seen = s.turn; if (s.latent.push) s.latent.push = clamp(s.latent.push - TUNE.soothe, 0, 10); }
   if (id === 'talks') s.units[u].talks += 1; if (id === 'purge') s.units[u].purge = s.turn;
   return diff(b, snapshot(s));
 }
@@ -233,7 +246,7 @@ export function endQuarter(s) {
   v.legit = clamp(v.legit + (v.standard - 55) * .02 - (v.legit - 60) * .035);
   v.unity = clamp(v.unity + (avgTrust(s) - 56) * .02 - (v.unity - 60) * .03 - (c.veto === 'full' ? .15 : 0));
   v.east += (50 - v.east) * .03; v.west += (54 - v.west) * .03;
-  s.turn += 1;
+  drift(s, 1); s.turn += 1;
   const old = when(s.turn).year >= 1979 ? 1 : 0;
   s.influence = Math.min(9, s.influence + 2 + (v.unity > 66 ? 1 : 0) + (v.legit > 72 ? 1 : 0) - old);
   const fired = []; s.later = s.later.filter(l => { if (l.turn > s.turn) return true; const x = snapshot(s); apply(s, l.fx); fired.push({ id: l.id, d: diff(x, snapshot(s)) }); return false; });
@@ -255,14 +268,14 @@ function endPeriod(s) {
       u.tension = clamp(u.tension + (38 + (52 - u.trust) * 1.0 + (48 - v.standard) * .5 + l.fear * 2.4 - u.tension) * .06 + (rand(s) - .5) * 1.8);
       u.talks = Math.max(0, u.talks - .16);
     }
-    l.fear = clamp(l.fear + Math.max(-.05, (maxTension(s) - 58) * .005) + Math.min(.12, Math.max(0, v.infl - 60) * .0012) - Math.max(0, third ? Math.min(4, l.open) : l.open) * .006 + (third && s.turn < 58 ? (8 - l.fear) * .13 : 0) + (third ? w * .012 - (w ? 0 : over || s.flags.union !== undefined ? .12 : 0) : 0), 0, 10);
-    if (third) { if (!over) l.arms = clamp(l.arms + (s.turn >= 51 && s.turn < 58 ? Math.max(0, 7 - l.arms) * .13 : .03) + Math.max(0, l.fear - 4.5) * .03, 0, 10); bleed(s); }
+    l.fear = clamp(l.fear + Math.max(-.05, (maxTension(s) - 58) * .005) + Math.min(.12, Math.max(0, v.infl - 60) * .0012) - Math.max(0, third ? Math.min(4, l.open) : l.open) * .006 + (third && s.turn < 58 ? (8 - l.fear) * TUNE.pull : 0) + (third ? w * .012 - (w ? 0 : over || s.flags.union !== undefined ? .12 : 0) : 0), 0, 10);
+    if (third) { if (!over) l.arms = clamp(l.arms + (s.turn >= 51 && s.turn < 58 ? Math.max(0, 7 - l.arms) * TUNE.armsPull : .03) + Math.max(0, l.fear - 4.5) * .03, 0, 10); bleed(s); }
     if (s.line === 'austerity') v.legit = clamp(v.legit - .5);
     v.legit = clamp(v.legit + (v.standard - 45) * .02 - (v.legit - 55) * .03 - Math.min(.6, Math.max(0, v.infl - 60) * .006));
     v.unity = clamp(v.unity + (avgTrust(s) - 52) * .025 - (v.unity - 54) * .03 - l.fear * .06 - (c.veto === 'full' ? .15 : 0));
     v.jna = clamp(v.jna - (v.jna - 66) * .02); v.east += (50 - v.east) * .03; v.west += (54 - v.west) * .03;
   }
-  s.turn += 1;
+  drift(s, h); s.turn += 1;
   const pay = { rotation: 3, chair: 4, elect: 5 }[c.succession] ?? 3;                   // the office you wrote for your successor
   if (over) s.influence = Math.min(9, s.influence + ({ inside: 4, between: 3, outside: 2 }[s.flags.role] ?? 3) + (h === 2 ? 1 : 0) + (v.legit > 60 ? 1 : 0));
   else s.influence = Math.min(9, s.influence + (h === 1 ? Math.max(2, pay - 1) : pay) + (v.unity > 62 ? 1 : 0) + (v.legit > 66 ? 1 : 0) - (s.char === 'jasna' && h === 2 ? 1 : 0));
@@ -291,11 +304,17 @@ export function due(s, events) {
   if (free.length && ready.length < 2 && s.turn - (s.flags.lastCrisis ?? -9) >= 2) { ready.push(free[Math.floor(rand(s) * free.length)]); s.flags.lastCrisis = s.turn; }
   return ready.map(e => e.id);
 }
+// All the player is told before choosing: who is for it, who is against it, and whether it is paid with borrowed money.
+export function sides(s, o) {
+  const fx = (typeof o.fx === 'function' ? o.fx(s) : o.fx) || {}, x = { yes: [], no: [], debt: fx.debt || 0 };
+  for (const u of UNITS) { const w = f => fx[f] ? (fx[f].trust || 0) - (fx[f].tension || 0) * .5 : 0, v = w(u) + w('all'); if (v > 0) x.yes.push(u); else if (v < 0) x.no.push(u); }
+  return x;
+}
 export function choose(s, ev, i) {
   const o = ev.options[i], cost = price(s, o); if (s.influence < cost) return null;
   if (o.vote && !vote(s).pass) { const no = vote(s).no; const b = snapshot(s); apply(s, o.fail || { unity: -2 }); s.done.push(ev.id); s.log.push({ t: s.turn, id: ev.id, i, vetoed: no }); return { vetoed: no, d: diff(b, snapshot(s)) }; }
   if (o.check && !o.check.ok(s)) { const b = snapshot(s); s.influence -= cost; apply(s, o.fail); s.done.push(ev.id); s.log.push({ t: s.turn, id: ev.id, i, lost: 1 }); if (ev.target) s.flags.target = null; return { lost: true, d: diff(b, snapshot(s)) }; }
-  const b = snapshot(s); s.influence -= cost; if (o.set) Object.assign(s.consti, o.set); apply(s, o.fx); s.done.push(ev.id); s.log.push({ t: s.turn, id: ev.id, i });
+  const b = snapshot(s); s.influence -= cost; if (o.set) Object.assign(s.consti, o.set); apply(s, o.fx); if (o.cost && !ev.solemn && !(s.ch === 3 && gone(s))) apply(s, { push: o.cost * TUNE.push }); s.done.push(ev.id); s.log.push({ t: s.turn, id: ev.id, i });
   if (ev.target) s.flags.target = null; return { d: diff(b, snapshot(s)) };
 }
 // ---------- what you left behind: an openly speculative model of 1980-2000
@@ -306,7 +325,7 @@ export function factors(s) {
   // positive = helps hold together / avoid war
   return {
     hold: { trust: (T - 57) * .055, weakest: (low - 45) * .018, debt: -(v.debt - 10.5) * .125, standard: (v.standard - 57) * .022, veto: { full: -.5, qualified: .4, fed: -.15 }[c.veto] ?? 0, succession: ({ rotation: -.3, chair: .25, elect: .3 }[c.succession] ?? 0) + Math.min(3, Math.max(-1, l.prep)) * .17, bank: { republics: -.35, guarantee: -.2, ceiling: .3 }[c.bank] ?? 0, legit: (v.legit - 62) * .014, unity: v.unity < 45 ? -(45 - v.unity) * .035 : Math.min(.2, (v.unity - 45) * .01), open: Math.max(-2, Math.min(3.5, l.open)) * .1, gap: -(gap - 50) * .012 },
-    calm: { tension: -(maxTension(s) - 46) * .03, grudge: -Math.max(-3, Math.min(9, l.grudge)) * .13, exit: { silent: -.45, procedure: .75, none: -.35 }[c.secession] ?? 0, army: { split: -.45, single: -.1, balanced: .55 }[c.army] ?? 0, provinces: { full: -.1, serbia: 0, republic: .1 }[c.provinces] ?? 0, open: Math.max(-2, Math.min(3.5, l.open)) * .1, trust: (T - 57) * .035, jna: (v.jna - 72) * .008 },
+    calm: { tension: -(maxTension(s) - 46) * .03, grudge: -Math.max(-3, Math.min(9, l.grudge)) * .13, exit: { silent: -.45, procedure: .75, none: -.35 }[c.secession] ?? 0, army: { split: -.45, single: -.1, balanced: .55 }[c.army] ?? 0, provinces: { full: -.1, serbia: 0, republic: .1 }[c.provinces] ?? 0, open: Math.max(-2, Math.min(3.5, l.open)) * .1, trust: (T - 57) * .035, jna: (v.jna - 72) * .008, push: -(l.push || 0) * .06 },
   };
 }
 // The same questions asked again at the start of 1988, against the poorer and angrier country of the late eighties.
@@ -314,7 +333,7 @@ function factors2(s) {
   const v = s.vars, c = s.consti, l = s.latent, T = avgTrust(s), low = Math.min(...UNITS.map(k => s.units[k].trust)), gap = Math.max(...UNITS.map(k => s.units[k].dev)) - Math.min(...UNITS.map(k => s.units[k].dev)), open = Math.max(-2, Math.min(4, l.open)) * .1;
   return {
     hold: { trust: (T - 46) * .05, weakest: (low - 34) * .018, debt: -(v.debt - 18) * .07, infl: -(v.infl - 65) * .008, standard: (v.standard - 38) * .025, veto: { full: -.45, qualified: .4, fed: -.15 }[c.veto] ?? 0, reform: Math.min(4, Math.max(-1, l.prep) - .8) * .2, succession: { rotation: -.2, chair: .1, elect: .25 }[c.succession] ?? 0, legit: (v.legit - 52) * .014, unity: Math.max(-1.2, Math.min(.25, (v.unity - 45) * .03)), open, gap: -(gap - 50) * .01 },
-    calm: { fear: -(l.fear - 4) * .13, serbia: s.flags.ivan !== undefined ? .5 : s.flags.slobo !== undefined ? -.5 : 0, tension: -(maxTension(s) - 58) * .025, grudge: -Math.max(-3, Math.min(9, l.grudge - 4)) * .1, exit: { silent: -.4, procedure: .75, none: -.35 }[c.secession] ?? 0, army: { split: -.4, single: -.1, balanced: .5 }[c.army] ?? 0, provinces: { full: -.1, serbia: 0, republic: .1 }[c.provinces] ?? 0, open, trust: (T - 46) * .03, jna: (v.jna - 68) * .008 },
+    calm: { fear: -(l.fear - 4) * .13, serbia: s.flags.ivan !== undefined ? .5 : s.flags.slobo !== undefined ? -.5 : 0, tension: -(maxTension(s) - 58) * .025, grudge: -Math.max(-3, Math.min(9, l.grudge - 4)) * .1, exit: { silent: -.4, procedure: .75, none: -.35 }[c.secession] ?? 0, army: { split: -.4, single: -.1, balanced: .5 }[c.army] ?? 0, provinces: { full: -.1, serbia: 0, republic: .1 }[c.provinces] ?? 0, open, trust: (T - 46) * .03, jna: (v.jna - 68) * .008, push: -(l.push || 0) * .06 },
   };
 }
 export function project(s, n = 1000) {
