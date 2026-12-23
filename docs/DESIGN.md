@@ -2,7 +2,7 @@
 
 ## Decisions
 1. The player is Tito until May 1980. After that, a successor the player chooses.
-2. The full game runs from 1973 to 2000. This version ends with 1987.
+2. The full game runs from 1973 to 2000, in three chapters.
 3. Several endings. Avoiding war weighs more than keeping the borders.
 4. Yugoslavia can be saved, but rarely on a first run.
 5. Dated decisions and map management are mixed. One turn is a quarter until 1980, half a year from 1980 to 1986, a quarter again in 1987.
@@ -22,39 +22,46 @@
 - **From 1980:** leaders can no longer be sacked, but a delegation can be won as an ally before a vote. Inflation reacts to the economic line, debt, reform and the bank rule. Fear grows with tension, inflation and events, is hard to reduce, and lowers trust everywhere.
 - **The Eighth Session, 1987:** supporting Stambolić works only if fear is below 5 of 10 and trust in Serbia is at least 36.
 
-## Balance (`node tools/balance.mjs`, 40 seeds, 8 for the last row)
+## What good intentions cost
+- **Before an answer** the player sees its price in influence, whose votes it needs, who is for it, who is against it, and whether it is paid with new debt. What it does to the country shows afterwards.
+- **Organised opposition:** every star spent on an answer adds one point (of ten). It feeds fear, splits the party and, from 1988, puts weapons in more hands. Visits to the republics calm it. Solemn events never add to it.
+- **Neglect:** a republic or province that nobody visits for more than six turns slowly loses trust and gains tension. The panel names it.
+- **Nothing is hidden:** opposition and neglect are both shown in the Federation panel. The numbers are in `TUNE` in `src/engine.js`.
+
+## Balance
+### Whole runs, 1973-2000 (`node tools/players.mjs`, 420 runs each, 210 for later starts, on seeds not used for tuning)
+"War" is any fighting at all, including conflicts that were stopped.
+
+| Player | War |
+|---|---|
+| Historical choices, no map | 100 % |
+| Random answers, no map | 100 % |
+| Always the answer with most republics on its side, no map | 100 % |
+| Follows the arrows that answers used to show, no map | 100 % |
+| Understands every decision, no map | 100 % |
+| Careful first run: sees through 30-80 % of decisions, uses the map on 30-90 % of turns | 70 % |
+| Practised: 60-95 % and 70-100 %, watches the opposition | 10 % |
+| Never makes a mistake | 0 % |
+| Careful first run, starting in 1980 / 1988 | 94 % / 100 % |
+| Practised, starting in 1980 / 1988 | 29 % / 100 % |
+
+The players are models, not people; how often real first runs fail needs play testing. Starting in 1988, after the decisions that were really made, war can be shortened but in these runs never avoided. That was nearly so before (97-100 %). A player who has mastered the rules is safe.
+
+### Single chapters
+`tools/balance.mjs` and `tools/balance2.mjs` play one chapter and use the forecast, `tools/balance3.mjs` plays 1988-2000. The scripts there read hidden numbers, so they do better than people.
+
 | Style | War or limited conflict |
 |---|---|
-| Historical choices, no map actions | 79 % |
-| Historical choices, one talk each quarter | 71 % |
-| Random | 50 % |
-| Historical choices and constant repression | 90 % |
-| Search that reads the hidden formula | 0 % |
+| 1973-80: historical choices | 85 % |
+| 1973-80: historical choices, one talk each quarter | 74 % |
+| 1973-80: historical choices and constant repression | 93 % |
+| 1980-87 after history: historical choices | 90 % |
+| 1980-87 after history: careful | 37 % |
+| 1980-87 after a well-played 1973-80: careful | 20 % |
+| 1988-2000 after history: historical choices | 100 %, about 133,000 killed, 3.8 million displaced |
+| 1988-2000 after a well-played 1973-87: careful | 81 % |
 
-The last row means a perfect player is currently safe. Human play testing should decide whether that is too kind.
-
-### Chapter 2 (`node tools/balance2.mjs`, 28 seeds, 7 for search)
-| Style in 1980-87 | War share, after 1973-80 as in history | War share, after a well-played 1973-80 |
-|---|---|---|
-| Historical choices | 88 % | 47 % |
-| Historical choices and constant repression | 93 % | 66 % |
-| Random | 66 % | 32 % |
-| Careful: follows only visible hints, spends every star | 23 % | 13 % |
-| Search that reads the hidden formula | 17 % | 4 % |
-
-Following history ends near the real figures: debt 20.7 billion dollars, inflation about 118 % a year. The careful script never forgets to act, so people will do worse; how much worse needs play testing.
-
-### Chapter 3 (`node tools/balance3.mjs`, 42 seeds)
-Outcome by the number killed in the game: war (60,000 or more), stopped (8,000 or more), limited, none.
-
-| Style in 1988-2000 | After 1973-87 as in history | After a well-played 1973-87 |
-|---|---|---|
-| Historical choices | war 100 %, about 133,000 killed, 3.8 million displaced | the same |
-| Random | war 95 % | war 69 %, none 14 % |
-| Careful: follows only visible hints, talks and reforms | none 38 %, limited 12 %, stopped 50 % | none 100 % |
-| Spends everything on the danger meter, little on trust | limited 17 %, stopped 83 % | none 100 % |
-
-Two known weaknesses. A tireless script that never wastes a star is completely safe after a good first half, so the last chapter may be too kind to experts. And historical choices from 1988 override even an excellent 1973-87, which is a strong claim about how much still depended on those years. Both need play testing.
+Following history to 1987 ends near the real figures: debt 20.7 billion dollars, inflation about 120 % a year. Historical choices from 1988 override even an excellent 1973-87, which is a strong claim about how much still depended on those years.
 
 ## Chapter 3 rules
 - **Danger of war** adds up fear, weapons outside control, regional tension, the army, legitimacy, whether an agreed exit exists, negotiations and wars next door. Past 5 of 10 war is likelier than peace, give or take one point of luck.

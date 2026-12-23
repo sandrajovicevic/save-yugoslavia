@@ -52,7 +52,7 @@ ui('every order has a readable result in the news line', async () => {
 ui('the title archive shows what the saved game has seen', async () => { const st = await state(1), p = await open({ save: st }); await p.click('#title [data-do=archive]'); assert.equal(await p.locator('#over details').count(), st.done.length); await p.context().close(); });
 ui('the figures at the top fit on narrow phones', async () => {
   await Promise.all([320, 360, 390].flatMap(w => [0, 1].map(async lang => { const p = await open({ lang, w, h: 700, save: await state(2, s => { s.vars.debt = 20.8; s.vars.infl = 188; }) }); await p.click('[data-do=cont]');
-    const cut = await p.evaluate(() => { for (const g of document.querySelectorAll('#hud .g')) if (!g.querySelector('em')) g.insertAdjacentHTML('beforeend', '<em class="down">▲</em>'); return [...document.querySelectorAll('#hud .g')].filter(g => g.scrollWidth > g.clientWidth + 1).map(g => g.innerText).concat(document.documentElement.scrollWidth > innerWidth ? 'page' : []); }); assert.deepEqual(cut, [], `${w} px, ${lang}`); await p.context().close(); })));
+    const cut = await p.evaluate(async () => { await document.fonts.ready; for (const g of document.querySelectorAll('#hud .g')) if (!g.querySelector('em')) g.insertAdjacentHTML('beforeend', '<em class="down">▲</em>'); return [...document.querySelectorAll('#hud .g')].filter(g => g.scrollWidth > g.clientWidth + 1).map(g => g.innerText).concat(document.documentElement.scrollWidth > innerWidth ? 'page' : []); }); assert.deepEqual(cut, [], `${w} px, ${lang}`); await p.context().close(); })));
 });
 ui('orders work even if the map never loads', async () => { const p = await open({ save: await state(2), route: ['**/data/map.json', r => new Promise(() => {})] }); await p.click('[data-do=cont]'); await p.evaluate(() => document.querySelector('#side [data-tab=unit]').click()); await p.click('#side [data-unit=ba]'); await p.click('[data-act=talks]'); await p.waitForTimeout(400); assert.deepEqual(p.errors, []); await p.context().close(); });
 // Fixed random numbers, so a failure can be repeated. Closing and reopening the page at any moment must not lose or break the game.
@@ -62,4 +62,10 @@ ui('random play with sudden reloads stays readable, in both languages', async ()
       if (await p.locator('#modal [data-do=epi]').count()) break; await p.evaluate(() => document.querySelector('#next').click()); await clean(p, `chapter ${ch}, after turn ${i}`);
       if (rnd() < .4) { const m = await mark(p); await p.reload(); await p.click('[data-do=cont]'); assert.equal(await mark(p), m); await clean(p, 'after a reload'); if (await p.locator('#modal .epi').count()) break; } }
     assert.ok((await saved(p)).turn > t0 + 4, 'turns were played'); await p.context().close(); }));
+});
+ui('answers show who is for and against, not what will happen; neglect and opposition are visible', async () => {
+  const p = await open({ save: await state(2, s => { s.latent.push = 6; for (const u of Object.keys(s.units)) s.units[u].seen = s.turn; s.units.mk.seen = s.turn - 12; }) }); await p.click('[data-do=cont]'); await answer(p);
+  await tap(p, '#side [data-tab=fed]'); const t = await p.textContent('#side'); assert.match(t, /Organised opposition/); assert.match(t, /Nobody has visited for a long time: Macedonia/); await tap(p, '#side [data-tab=unit]'); await tap(p, '#side [data-unit=mk]'); assert.match(await p.textContent('#side'), /Nobody from the federation has been here/);
+  await tap(p, '#side [data-act=talks]'); assert.doesNotMatch(await p.textContent('#side'), /Nobody from the federation/); let seen = 0;
+  for (let i = 0; i < 8; i++) { await tap(p, '#next'); for (const x of await p.locator('#modal [data-opt]').allTextContents()) { seen++; assert.doesNotMatch(x, /[▲▼]/); } await answer(p); } assert.ok(seen > 5); await clean(p, 'after the turns'); await p.context().close();
 });

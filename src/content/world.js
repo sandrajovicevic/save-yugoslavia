@@ -96,5 +96,6 @@ export const FACTOR = {
   'calm.open': [['People had other ways to be heard', 'Ljudi su imali i druge načine da se čuju'], ['Anger had few peaceful outlets', 'Bes je imao malo mirnih izlaza']],
   'calm.trust': [['Leaders still picked up each other’s calls', 'Lideri su se još javljali jedni drugima'], ['Leaders no longer spoke to each other', 'Lideri više nisu razgovarali']],
   'calm.jna': [['The army was loyal to the constitution', 'Vojska je bila odana ustavu'], ['The army was looking for a new master', 'Vojska je tražila novog gospodara']],
+  'calm.push': [['Few people were organising against you', 'Malo ko se organizovao protiv vas'], ['Opponents of your changes had organised', 'Protivnici vaših promena su se organizovali']],
   ...FACTOR2,
 };

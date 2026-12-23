@@ -76,3 +76,4 @@ details{border-top:1px solid #cdb98a;border-bottom:1px solid #cdb98a;padding:4px
 @media (max-width:899px){.count th,.count td{padding:6px 5px;font-size:15px}.count td:nth-child(2){white-space:nowrap}}
 @media (max-width:389px){.g{font-size:13px;column-gap:3px}.g em{font-size:10px}}@media (max-width:349px){.g{font-size:12px;column-gap:2px}}
 .win.ask{display:block;width:min(470px,100%);height:auto;max-height:100%;overflow:auto}
+.list em{font-style:normal;font-size:14px;color:var(--bad);margin-left:6px}
