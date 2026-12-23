@@ -58,7 +58,7 @@ function askFirst(go) {
 function title() {
   document.body.className = 'at-title'; closeModal(); closeOver(); s = null; draft = false; const sv = saved(); A.wear(0); A.play('plavi-voz'); A.place('train');
   $('#title').innerHTML = `<img class="tscene" src="assets/scenes/title.webp" alt=""><div class="tbox"><h1>${L ? '<span>Spasi</span> <span>Jugoslaviju</span>' : '<span>Save</span> <span>Yugoslavia</span>'}</h1><p>${tr('sub')}</p>
-    <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${savedAt(sv)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play80s')}</small></button>
+    <nav>${sv ? `<button class="btn red" data-do="cont">${tr('cont')}<small>${savedAt(sv)}</small></button>` : ''}<button class="btn ${sv ? '' : 'red'}" data-do="new">${tr('play')}<small>1973</small></button><button class="btn two" data-do="from80">${tr('play80')}<small>${tr('play80s')}</small></button><button class="btn two" data-do="from88">${tr('play88')}<small>${tr('play88s')}</small></button>
     <div class="row"><div class="seg" role="group" aria-label="Language / Jezik"><button data-lang="0" aria-pressed="${!L}">English</button><button data-lang="1" aria-pressed="${!!L}">Srpskohrvatski</button></div></div>
     <div class="row"><button class="btn small" data-do="archive">${tr('archive')}</button><button class="btn small" data-do="mute">${tr('sound')}: ${tr('snd' + A.level())}</button></div></nav><p class="fine">${tr('slice')}</p></div>`;
 }
