@@ -2,6 +2,8 @@
 
 A historical strategy game for the browser. It is 1973, you are Josip Broz Tito, and you are about to write a constitution that must outlive you. Your decisions make the end of Yugoslavia less likely, or bring it closer.
 
+**[▶ Play it in your browser](https://sandrajovicevic.github.io/save-yugoslavia/)** · nothing to install · English and Serbo-Croatian
+
 Historical claims were checked against search excerpts, not full sources; see [docs/HISTORY.md](docs/HISTORY.md).
 
 ![Title screen](docs/title.jpg)
@@ -28,7 +30,7 @@ There is nothing to install or build. Serve the folder and open http://localhost
 python3 -m http.server 8080
 ```
 
-To publish it with GitHub Pages, open Settings, Pages, choose "Deploy from a branch", then `main` and `/ (root)`.
+The online version is published with GitHub Pages from `main`.
 
 ## How it works
 
