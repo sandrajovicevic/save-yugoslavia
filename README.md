@@ -2,11 +2,23 @@
 
 A historical strategy game for the browser. It is 1973, you are Josip Broz Tito, and you are about to write a constitution that must outlive you. Your decisions make the end of Yugoslavia less likely, or bring it closer.
 
+Historical claims were checked against search excerpts, not full sources; see [docs/HISTORY.md](docs/HISTORY.md).
+
 ![Title screen](docs/title.jpg)
 
 ![The map](docs/map.jpg)
 
 **Status:** three chapters, the whole arc. 1973 to May 1980 as Tito, then 1980 to 1987 and 1988 to 2000 as a successor you choose. The second and third can also be started directly. English and Serbo-Croatian. Each chapter takes roughly 30 to 60 minutes (estimate, not yet measured with players).
+
+## My role and Claude's role
+
+**The idea is mine:** you are Tito, writing the 1974 constitution, and "based on your decisions … you can either prevent the fall of Yugoslavia or speed up its end". I asked for a strategy game based on historical facts, an early-2000s isometric look, Yugo-nostalgia and 16-bit tunes.
+
+**My decisions.** I set the tone: as unbiased as possible, not avoiding difficult topics or villainizing only one country. From Claude's options, I chose a mix of events and map management, real successors plus an invented one, playing on to 2000 if war comes, mixed turn lengths, and building 1980–1987 first. I later asked for better graphics and sound.
+
+**What I changed.** Claude proposed ending in 1992 and handing power to the collective Presidency after Tito. I extended the game to 2000 and asked for a successor the player chooses. I made reading the sources optional. These changes came before building, not from playtesting.
+
+**What Claude did.** Claude proposed most of the remaining design, which I accepted. It wrote the code, tests and event texts in both languages, made the art and music with scripts, checked claims against search excerpts, and ran simulated games to balance difficulty.
 
 ## Play locally
 
